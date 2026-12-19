@@ -1,0 +1,125 @@
+name: Refresh trade values
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/refresh-values.yml
+      - TradeUI.luau
+      - TradeValues.luau
+      - data/mm2-sync.txt
+      - data/supremevalues.json
+      - src/**
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      use_saved_snapshot:
+        description: Build from the repository snapshot without contacting Supreme Values
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trade-values-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      values_date: ${{ steps.version.outputs.values_date }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: src/requirements.txt
+      - name: Install build dependencies
+        run: python -m pip install -r src/requirements.txt
+      - name: Refresh Supreme Values
+        if: inputs.use_saved_snapshot != true
+        shell: bash
+        run: |
+          browser="$(command -v google-chrome)"
+          if ! python src/update_roblox_values.py --browser-path "$browser"; then
+            sleep 15
+            python src/update_roblox_values.py --browser-path "$browser"
+          fi
+      - name: Rebuild the saved snapshot
+        if: inputs.use_saved_snapshot == true
+        run: python src/update_roblox_values.py --rebuild-only
+      - name: Identify the release
+        id: version
+        run: |
+          python - <<'PY'
+          from datetime import date
+          from hashlib import sha256
+          import os
+          from pathlib import Path
+          import re
+
+          ui = Path("TradeUI.luau").read_bytes()
+          values = Path("TradeValues.luau").read_bytes()
+          metadata = re.search(rb'^local data = \{[^\r\n]*\basOf="(\d{4}-\d{2}-\d{2})"', values, re.M)
+          if not ui or not metadata or not values.rstrip().endswith(b"return data"):
+              raise SystemExit("Missing or incomplete Luau release files")
+          values_date = date.fromisoformat(metadata[1].decode("ascii"))
+          digest = sha256(sha256(ui).digest() + sha256(values).digest()).hexdigest()[:16]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"tag=trade-{values_date}-{digest}", file=output)
+              print(f"values_date={values_date}", file=output)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trade-luau
+          path: |
+            TradeUI.luau
+            TradeValues.luau
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: trade-luau
+      - name: Publish both Luau files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          VALUES_DATE: ${{ needs.build.outputs.values_date }}
+        shell: bash
+        run: |
+          latest="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')"
+          if [[ "$latest" =~ ^trade-([0-9]{4}-[0-9]{2}-[0-9]{2})- ]] && [[ "$VALUES_DATE" < "${BASH_REMATCH[1]}" ]]; then
+            echo "Keeping the release with the newer values snapshot."
+            exit 0
+          fi
+
+          draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [[ "$draft" == "false" ]]; then
+            echo "These files are already published in $RELEASE_TAG."
+            exit 0
+          fi
+          if [[ "$draft" != "true" ]]; then
+            gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
+              --title "Trade UI and Values ($VALUES_DATE)" \
+              --notes "Download both Luau files. Supreme Values snapshot dated $VALUES_DATE."
+          fi
+          gh release upload "$RELEASE_TAG" TradeUI.luau TradeValues.luau --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --latest

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+data/debug/
+data/mm2-refresh-*/
+data/roblox-refresh.lock
+data/roblox-refresh-full-checkpoint.json
+data/mm2-sync-export.txt
+data/unpriced-items.csv
+data.zip
+mm2-tradeutils-github.zip

@@ -1,0 +1,1633 @@
+type IconName = "eye" | "fullscreen" | "x"
+type IconRegistry = {
+	SetProvider: (string) -> (),
+	SetIcon: (ImageLabel, IconName) -> (),
+}
+
+type Counts = { [string]: number | false }
+
+type OfferQuote = {
+	value: number?,
+	range: string?,
+	stability: string?,
+	demand: (number | string)?,
+	rarity: (number | string)?,
+	change: string?,
+	percent: string?,
+	history: string?,
+}
+
+type OfferQuotes = { [string]: OfferQuote }
+type TradeValues = { day: number, offers: OfferQuotes, aliases: { [string]: string }? }
+
+type CatalogIndex = { [string]: string | false }
+
+type HistoryPoint = { Age: number, Value: number, Display: string, Recorded: boolean }
+type AveragePoint = { Age: number, Value: number }
+type QuoteDot = { Marker: Frame, Age: number, Value: string }
+
+type CardWatch = {
+	Connections: { RBXScriptConnection },
+	Eye: TextButton?,
+	Amount: TextLabel?,
+	OriginalAmountPosition: UDim2?,
+}
+
+local IconFallbacks = {
+	["eye"] = "View",
+	["fullscreen"] = "⛶",
+	["x"] = "×",
+}
+
+local function LoadIcons(): IconRegistry?
+	local Ok, Icons = pcall(function()
+		local Library = assert(loadstring(game:HttpGet("https://molto.pages.dev/source.lua")))()
+		Library.SetProvider("lucide")
+		return Library
+	end)
+	if Ok then
+		return Icons
+	end
+	warn("TradeUI could not load Molto icons", Icons)
+	return nil
+end
+
+local function SetButtonIcon(Button: TextButton, Icon: ImageLabel, Icons: IconRegistry?, Name: IconName)
+	Icon.Visible = Icons ~= nil
+	Button.TextScaled = Icons == nil
+	Button.Text = if Icons then "" else IconFallbacks[Name]
+	if Icons then
+		Icons.SetIcon(Icon, Name)
+	end
+end
+
+local function AddIcon(Parent: TextButton, Size: number): ImageLabel
+	local Icon = Instance.new("ImageLabel")
+	Icon.Name = "Icon"
+	Icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	Icon.Position = UDim2.fromScale(0.5, 0.5)
+	Icon.Size = UDim2.fromOffset(Size, Size)
+	Icon.BackgroundTransparency = 1
+	Icon.ZIndex = Parent.ZIndex
+	Icon.Parent = Parent
+	return Icon
+end
+
+local function FitTradeInventory(Pane: GuiObject, TopPadding: number?)
+	local AnchorY = Pane.AnchorPoint.Y
+	local GapScale = Pane.Position.Y.Scale - Pane.Size.Y.Scale * AnchorY
+	local GapOffset = Pane.Position.Y.Offset - Pane.Size.Y.Offset * AnchorY - (TopPadding or 0)
+	local AboveAnchor = 1 - AnchorY
+	Pane.Position -= UDim2.new(0, 0, GapScale * AboveAnchor, GapOffset * AboveAnchor)
+	Pane.Size += UDim2.new(0, 0, GapScale, GapOffset)
+end
+
+local function FitTradeSearch(SearchTab: GuiObject, SearchContainer: GuiObject)
+	SearchTab.Size = UDim2.new(0.6, 0, SearchTab.Size.Y.Scale, SearchTab.Size.Y.Offset)
+	SearchContainer.AnchorPoint = Vector2.new(0, SearchContainer.AnchorPoint.Y)
+	SearchContainer.Position = UDim2.new(0.2, -3, SearchContainer.Position.Y.Scale, SearchContainer.Position.Y.Offset)
+	SearchContainer.Size = UDim2.new(0.8, 0, SearchContainer.Size.Y.Scale, SearchContainer.Size.Y.Offset)
+end
+
+local SideInset = 4
+local BottomInset = 6
+local ButtonGap = 10
+local ButtonHeight = 0.25
+
+local function FitTradeActions(Accept: GuiObject, Decline: GuiObject, WaitLabel: TextLabel)
+	assert(Accept.Parent and Accept.Parent == Decline.Parent, "Trade actions must share a parent")
+	local Cooldown = WaitLabel.Parent
+	assert(Cooldown and Cooldown.Parent == Accept, "Pass the title inside the Accept cooldown")
+
+	local Size = UDim2.new(0.5, -(SideInset + ButtonGap / 2), ButtonHeight, 0)
+	Accept.AnchorPoint = Vector2.new(0, 1)
+	Accept.Position = UDim2.new(0, SideInset, 1, -BottomInset)
+	Accept.Size = Size
+
+	Decline.AnchorPoint = Vector2.new(1, 1)
+	Decline.Position = UDim2.new(1, -SideInset, 1, -BottomInset)
+	Decline.Size = Size
+
+	for _, Name in { "AcceptCaption", "CompactWaitTitle", "WaitBanner" } do
+		local Previous = Cooldown:FindFirstChild(Name)
+		if Previous then
+			Previous:Destroy()
+		end
+	end
+
+	WaitLabel.Visible = true
+	WaitLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	WaitLabel.Position = UDim2.fromScale(0.5, 0.5)
+	WaitLabel.Size = UDim2.new(1, -8, 0.75, 0)
+
+	local PreviousFormatter = WaitLabel:FindFirstChild("TradeUIWaitText")
+	if PreviousFormatter then
+		PreviousFormatter:Destroy()
+	end
+	local function ShortenText()
+		local Seconds = WaitLabel.Text:match("^%s*Please wait %((%d+)%) before accepting%.%s*$")
+		if Seconds then
+			WaitLabel.Text = "Please wait (" .. Seconds .. ")."
+		end
+	end
+	local Formatter = Instance.new("Folder")
+	Formatter.Name = "TradeUIWaitText"
+	local Connection = WaitLabel:GetPropertyChangedSignal("Text"):Connect(ShortenText)
+	Formatter.Destroying:Connect(function()
+		Connection:Disconnect()
+	end)
+	Formatter.Parent = WaitLabel
+	ShortenText()
+end
+
+local function FitOfferPanes(Actions: GuiObject, Yours: GuiObject, Theirs: GuiObject)
+	local PaneGap = 9
+	local PaneScale = Actions.Position.Y.Scale / 2
+	local PaneOffset = (Actions.Position.Y.Offset - PaneGap) / 2
+	Theirs.Position = UDim2.new(Theirs.Position.X.Scale, Theirs.Position.X.Offset, PaneScale, PaneOffset + PaneGap)
+
+	for _, Offer in { Yours, Theirs } do
+		Offer.Size = UDim2.new(Offer.Size.X.Scale, Offer.Size.X.Offset, PaneScale, PaneOffset)
+	end
+end
+
+local function GetInventoryGrids(Inventory: GuiObject?): { GuiObject }
+	local Main = Inventory and Inventory:FindFirstChild("Main")
+	local Result: { GuiObject } = {}
+	for _, TabName in { "Weapons", "Pets" } do
+		local Tab = Main and Main:FindFirstChild(TabName)
+		local Items = Tab and Tab:FindFirstChild("Items")
+		local Host = Items and Items:FindFirstChild("Container")
+		local Scroll = Host and Host:FindFirstChild("Current")
+		local Grid = Scroll and Scroll:FindFirstChild("Container")
+		if Grid and Grid:IsA("GuiObject") then
+			table.insert(Result, Grid)
+		end
+	end
+	return Result
+end
+
+local function GetCardFields(Card: Instance): (TextLabel?, ImageLabel?, TextLabel?)
+	local ItemName = Card:FindFirstChild("ItemName")
+	local Container = Card:FindFirstChild("Container")
+	local Label = ItemName and (ItemName:FindFirstChild("Label") or ItemName:FindFirstChild("TextLabel"))
+	local Icon = Container and Container:FindFirstChild("Icon")
+	local Amount = Container and Container:FindFirstChild("Amount")
+	return if Label and Label:IsA("TextLabel") then Label else nil,
+		if Icon and Icon:IsA("ImageLabel") then Icon else nil,
+		if Amount and Amount:IsA("TextLabel") then Amount else nil
+end
+
+local function GetAssetId(Value: any): string?
+	if type(Value) ~= "string" and type(Value) ~= "number" then
+		return nil
+	end
+	local Image = if type(Value) == "number" then string.format("%.0f", Value) else Value:lower()
+	return Image:match("[?&]assetid=(%d+)") or Image:match("[?&]id=(%d+)")
+		or Image:match("^rbxassetid://(%d+)$") or Image:match("^(%d+)$")
+end
+
+local function DisplayKey(Name: string, Chroma: boolean): string
+	local Lower = Name:lower()
+	local Base = Lower:match("^chroma%s+(.+)$")
+	return (if Chroma or Base then "1|" else "0|") .. (Base or Lower)
+end
+
+local function AddIdentity(Index: CatalogIndex, Key: string, Id: string)
+	local Current = Index[Key]
+	Index[Key] = if Current == nil or Current == Id then Id else false
+end
+
+local function BuildCatalogIndex(Sync: any, Aliases: { [string]: string }?): (CatalogIndex, CatalogIndex)
+	local Names: CatalogIndex = {}
+	local Images: CatalogIndex = {}
+	for _, Category in { "Item", "Pets" } do
+		local Group = Sync[Category] or (if Category == "Item" then Sync.Weapons else nil)
+		if type(Group) ~= "table" then
+			continue
+		end
+		for Key, Row in Group do
+			if type(Row) ~= "table" then
+				continue
+			end
+			local Name = Row.ItemName or Row.Name or Key
+			if type(Name) ~= "string" then
+				continue
+			end
+			local GameId = Category .. ":" .. tostring(Key)
+			local Id = Aliases and Aliases[GameId] or GameId
+			local Display = DisplayKey(Name, Row.Chroma == true)
+			AddIdentity(Names, Display, Id)
+			for _, Asset in { GetAssetId(Row.Image), GetAssetId(Row.ItemID), GetAssetId(Row.TorsoID) } do
+				if Asset ~= "0" then
+					AddIdentity(Images, Display .. "|" .. Asset, Id)
+				end
+			end
+		end
+	end
+	return Names, Images
+end
+
+local function GetChromaBadge(Card: GuiObject): GuiObject?
+	local Tags = Card:FindFirstChild("Tags")
+	local Badge = Tags and Tags:FindFirstChild("Chroma")
+	return if Badge and Badge:IsA("GuiObject") then Badge else nil
+end
+
+local function ResolveItem(
+	Label: TextLabel?,
+	Icon: ImageLabel?,
+	Badge: GuiObject?,
+	Names: CatalogIndex,
+	Images: CatalogIndex
+): string?
+	if not Label or Label.Text == "" then
+		return nil
+	end
+	local Key = DisplayKey(Label.Text, if Badge then Badge.Visible else false)
+	local Asset = if Icon then GetAssetId(Icon.Image) else nil
+	local Id = if Asset then Images[Key .. "|" .. Asset] else nil
+	if Id == nil then
+		Id = Names[Key]
+	end
+	return if type(Id) == "string" then Id else nil
+end
+
+local function ReadQuantity(Amount: TextLabel?): number?
+	if not Amount then
+		return nil
+	end
+	if not Amount.Visible or Amount.Text == "" then
+		return 1
+	end
+	local Count = tonumber((Amount.Text:gsub(",", "")):match("^[xX]?(%d+)$"))
+	return if Count and Count > 0 then Count else nil
+end
+
+local function GetProfileCount(Profile: any, Id: string): number?
+	local Bucket, Key = Id:match("^([^:]+):(.+)$")
+	local Section = if Bucket == "Item" then Profile.Weapons elseif Bucket == "Pets" then Profile.Pets else nil
+	local Owned = if type(Section) == "table" then Section.Owned else nil
+	local Count = if type(Owned) == "table" and Key then Owned[Key] else nil
+	return if type(Count) == "number" and Count >= 0 then Count else nil
+end
+
+local function GetStockGrids(Inventory: GuiObject?, ResponsiveInventory: Instance?): { GuiObject }
+	local Populated: GuiObject? = nil
+	local MostCards = 0
+	if ResponsiveInventory then
+		for _, Layout in ResponsiveInventory:GetChildren() do
+			local Grid = if Layout:IsA("GuiObject") then Layout:FindFirstChild("ItemsList", true) else nil
+			if Grid and Grid:IsA("GuiObject") then
+				local Count = #Grid:GetChildren()
+				if not Populated or Count > MostCards then
+					Populated, MostCards = Grid, Count
+				end
+			end
+		end
+	end
+	return if Populated and MostCards > 0 then { Populated } else GetInventoryGrids(Inventory)
+end
+
+local function FilterTradeInventory(
+	TradeGui: ScreenGui,
+	Search: TextBox,
+	Inventory: GuiObject,
+	YourOffer: GuiObject,
+	Names: CatalogIndex,
+	Images: CatalogIndex,
+	Aliases: { [string]: string },
+	Profile: any,
+	InventoryChanged: RemoteEvent?,
+	LegacyInventory: GuiObject?,
+	ResponsiveInventory: Instance?
+): () -> ()
+	local Queued = false
+	local Stopped = false
+	local Suppressed: { [GuiObject]: string } = {}
+	local StartingStock: Counts = {}
+	local Watching: { [Instance]: { RBXScriptConnection } } = {}
+	local Connections: { RBXScriptConnection } = {}
+
+	local function CardKey(Label: TextLabel?, Icon: ImageLabel?, Badge: GuiObject?): (string?, string?)
+		local Id = ResolveItem(Label, Icon, Badge, Names, Images)
+		if Id then
+			return Id, Id
+		end
+		local Asset = if Icon then GetAssetId(Icon.Image) else nil
+		if Label and Label.Text ~= "" and Asset and Asset ~= "0" then
+			return Asset .. "|" .. DisplayKey(Label.Text, Badge ~= nil and Badge.Visible), nil
+		end
+		return nil, nil
+	end
+
+	local function OwnedCount(Id: string?): number?
+		if not Id then
+			return nil
+		end
+		local Count = GetProfileCount(Profile, Id)
+		for Alias, Canonical in Aliases do
+			if Canonical == Id then
+				local Extra = GetProfileCount(Profile, Alias)
+				if Extra ~= nil then
+					Count = (Count or 0) + Extra
+				end
+			end
+		end
+		return Count
+	end
+
+	local function Restore(Card: GuiObject, Key: string)
+		local Label, Icon = GetCardFields(Card)
+		if Card.Parent and Label and (CardKey(Label, Icon, GetChromaBadge(Card)) or Label.Text) == Key then
+			Card.Visible = true
+		end
+	end
+
+	local function Schedule()
+		if Stopped or Queued then
+			return
+		end
+		Queued = true
+		task.defer(function()
+			if Stopped then
+				return
+			end
+			local Seen: { [Instance]: boolean } = {}
+			local function Watch(Node: Instance?, ...: string)
+				if not Node then
+					return
+				end
+				Seen[Node] = true
+				if not Watching[Node] then
+					local Listeners = {}
+					for _, Property in { ... } do
+						table.insert(Listeners, Node:GetPropertyChangedSignal(Property):Connect(Schedule))
+					end
+					Watching[Node] = Listeners
+				end
+			end
+
+			if TradeGui.Enabled then
+				local Offered: Counts = {}
+				local UnknownOffer = false
+				for _, Slot in YourOffer:GetChildren() do
+					if not Slot:IsA("GuiObject") then
+						continue
+					end
+					Watch(Slot, "Visible")
+					local Label, Icon, Amount = GetCardFields(Slot)
+					local Badge = GetChromaBadge(Slot)
+					Watch(Label, "Text")
+					Watch(Icon, "Image")
+					Watch(Amount, "Text", "Visible")
+					Watch(Badge, "Visible")
+					if Slot.Visible and Label and Label.Text ~= "" then
+						local Key, Id = CardKey(Label, Icon, Badge)
+						if Key then
+							local Count, Previous = ReadQuantity(Amount), Offered[Key]
+							Offered[Key] = if Count and Previous ~= false and (Id or Previous == nil)
+								then Count + (Previous or 0) else false
+						else
+							UnknownOffer = true
+						end
+					end
+				end
+
+				local FallbackOwned: Counts? = nil
+				local function FallbackCount(Key: string): number?
+					if not FallbackOwned then
+						local Counts: Counts = {}
+						for _, Grid in GetStockGrids(LegacyInventory, ResponsiveInventory) do
+							for _, Card in Grid:GetChildren() do
+								if Card:IsA("GuiObject") then
+									local Label, Icon, Amount = GetCardFields(Card)
+									local StockKey = CardKey(Label, Icon, GetChromaBadge(Card))
+									if StockKey and Offered[StockKey] ~= nil then
+										Counts[StockKey] = if Counts[StockKey] == nil then ReadQuantity(Amount) or false else false
+									end
+								end
+							end
+						end
+						FallbackOwned = Counts
+					end
+					local Count = FallbackOwned[Key]
+					if Count == nil then
+						Count = StartingStock[Key]
+					end
+					return if type(Count) == "number" then Count else nil
+				end
+
+				local Query = Search.Text:lower()
+				local SearchActive = Query ~= "" and not Search:IsFocused()
+				local WatchCards = Query ~= "" or next(Offered) ~= nil
+				local Current: { [GuiObject]: boolean } = {}
+				local Unoffered: Counts = {}
+				for _, Grid in GetInventoryGrids(Inventory) do
+					for _, Card in Grid:GetChildren() do
+						if not Card:IsA("GuiObject") then
+							continue
+						end
+						local Label, Icon, Amount = GetCardFields(Card)
+						if not Label or Label.Text == "" then
+							continue
+						end
+						local Badge = GetChromaBadge(Card)
+						local Key, Id = CardKey(Label, Icon, Badge)
+						local Identity = Key or Label.Text
+						local InOffer = if Key then Offered[Key] else nil
+						local Owned = OwnedCount(Id)
+						if Key and Owned == nil and InOffer == nil and not UnknownOffer and StartingStock[Key] == nil then
+							Unoffered[Key] = if Unoffered[Key] == nil then ReadQuantity(Amount) or false else false
+						end
+						Current[Card] = true
+						if WatchCards or Suppressed[Card] then
+							Watch(Card, "Visible")
+							Watch(Label, "Text")
+							Watch(Icon, "Image")
+							Watch(Amount, "Text", "Visible")
+							Watch(Badge, "Visible")
+						end
+						local MatchesSearch = Label.Text:lower():find(Query, 1, true) ~= nil
+						local Total = if Key and type(InOffer) == "number" then Owned or FallbackCount(Key) else nil
+						local Exhausted = type(InOffer) == "number" and Total ~= nil and InOffer >= Total
+						if Suppressed[Card] ~= Identity then
+							Suppressed[Card] = nil
+						end
+						if Exhausted or (SearchActive and not MatchesSearch) then
+							if Card.Visible then
+								Suppressed[Card] = Identity
+								Card.Visible = false
+							end
+						elseif Suppressed[Card] and (MatchesSearch or Card.Visible) then
+							Suppressed[Card] = nil
+							Card.Visible = true
+						end
+					end
+				end
+				for Key, Count in Unoffered do
+					if type(Count) == "number" then
+						StartingStock[Key] = Count
+					end
+				end
+				for Card, Key in Suppressed do
+					if not Current[Card] then
+						Restore(Card, Key)
+						Suppressed[Card] = nil
+					end
+				end
+			else
+				for Card, Key in Suppressed do
+					Restore(Card, Key)
+				end
+				table.clear(Suppressed)
+				table.clear(StartingStock)
+			end
+
+			for Node, Listeners in Watching do
+				if not Seen[Node] then
+					for _, Connection in Listeners do
+						Connection:Disconnect()
+					end
+					Watching[Node] = nil
+				end
+			end
+			Queued = false
+		end)
+	end
+
+	for _, Root in { Inventory, YourOffer, LegacyInventory, ResponsiveInventory } do
+		if Root then
+			table.insert(Connections, Root.DescendantAdded:Connect(Schedule))
+			table.insert(Connections, Root.DescendantRemoving:Connect(Schedule))
+		end
+	end
+	table.insert(Connections, Search:GetPropertyChangedSignal("Text"):Connect(Schedule))
+	table.insert(Connections, Search.FocusLost:Connect(Schedule))
+	table.insert(Connections, TradeGui:GetPropertyChangedSignal("Enabled"):Connect(Schedule))
+	if InventoryChanged then
+		table.insert(Connections, InventoryChanged.OnClientEvent:Connect(function(Category)
+			if Category == "Weapons" or Category == "Item" or Category == "Pets" then
+				Schedule()
+			end
+		end))
+	end
+
+	local function Stop()
+		Stopped = true
+		for _, Connection in Connections do
+			Connection:Disconnect()
+		end
+		for _, Listeners in Watching do
+			for _, Connection in Listeners do
+				Connection:Disconnect()
+			end
+		end
+		for Card, Key in Suppressed do
+			Restore(Card, Key)
+		end
+		table.clear(Suppressed)
+		table.clear(Watching)
+	end
+	table.insert(Connections, Search.Destroying:Connect(Stop))
+	Schedule()
+	return Stop
+end
+
+local function FormatTotal(Total: number): string
+	if Total > 0 and Total < 0.000001 then
+		return "<0.000001"
+	end
+	local Whole, Fraction = string.format("%.6f", Total):match("^(%d+)(%.%d+)$")
+	if not Whole or not Fraction then
+		return tostring(Total)
+	end
+	local Grouped = Whole:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+	return Grouped .. Fraction:gsub("0+$", ""):gsub("%.$", "")
+end
+
+local VerdictColors = {
+	Win = { Background = Color3.fromRGB(32, 54, 35), Text = Color3.fromRGB(170, 239, 160) },
+	Fair = { Background = Color3.fromRGB(57, 48, 30), Text = Color3.fromRGB(255, 215, 129) },
+	Loss = { Background = Color3.fromRGB(62, 33, 32), Text = Color3.fromRGB(255, 153, 145) },
+	Neutral = { Background = Color3.fromRGB(44, 44, 44), Text = Color3.fromRGB(198, 198, 198) },
+}
+
+local function OfferVerdict(Yours: number, Theirs: number): (string, { Background: Color3, Text: Color3 })
+	local Base = if Yours > 0 then Yours else Theirs
+	local Tolerance = Base * (if Base > 1000 then 0.01 else 0.025)
+	local Gap = Theirs - Yours
+	local Epsilon = Base * 1e-12
+	if Gap > Tolerance + Epsilon then
+		return "Win in Value", VerdictColors.Win
+	elseif Gap < -Tolerance - Epsilon then
+		return "Loss in Value", VerdictColors.Loss
+	end
+	return "Fair in Value", VerdictColors.Fair
+end
+
+local function ShowOfferValues(
+	Actions: GuiObject,
+	Accept: GuiObject,
+	YourOffer: GuiObject,
+	TheirOffer: GuiObject,
+	TextFont: Font,
+	Names: CatalogIndex,
+	Images: CatalogIndex,
+	OfferQuotes: OfferQuotes
+)
+	local Previous = Actions:FindFirstChild("TradeOfferValues")
+	if Previous then
+		Previous:Destroy()
+	end
+
+	local TopGap, VerdictGap, ButtonGap = 4, 6, 7
+	local ValueShare = 0.72
+	local SummaryHeightScale = 1 - ButtonHeight
+	local SummaryInsets = TopGap + VerdictGap + ButtonGap + BottomInset
+	local PanelBorder = 1
+	local PanelInset = SideInset + PanelBorder - Accept.BorderSizePixel
+	local Panel = Instance.new("Frame")
+	Panel.Name = "TradeOfferValues"
+	Panel.AnchorPoint = Vector2.new(0, 1)
+	Panel.Position = UDim2.new(0, PanelInset, SummaryHeightScale, -BottomInset - ButtonGap)
+	Panel.Size = UDim2.new(1, -2 * PanelInset, SummaryHeightScale * ValueShare, -math.round(SummaryInsets * ValueShare))
+	Panel.BackgroundColor3 = Color3.fromRGB(34, 34, 34)
+	Panel.BorderColor3 = Color3.fromRGB(13, 13, 13)
+	Panel.BorderSizePixel = PanelBorder
+	Panel.Interactable = false
+	Panel.Parent = Actions
+
+	local Verdict = Instance.new("TextLabel")
+	Verdict.Name = "ValueVerdict"
+	Verdict.AnchorPoint = Vector2.new(0, 1)
+	Verdict.Position = UDim2.fromOffset(0, -VerdictGap)
+	Verdict.Size = UDim2.fromScale(1, (1 - ValueShare) / ValueShare)
+	Verdict.BorderColor3 = Panel.BorderColor3
+	Verdict.BorderSizePixel = PanelBorder
+	Verdict.FontFace = TextFont
+	Verdict.TextScaled = true
+	Verdict.Text = "Add items to see trade breakdown"
+	Verdict.BackgroundColor3 = VerdictColors.Neutral.Background
+	Verdict.TextColor3 = VerdictColors.Neutral.Text
+	Verdict.Parent = Panel
+	local VerdictTextSize = Instance.new("UITextSizeConstraint")
+	VerdictTextSize.MaxTextSize = 19
+	VerdictTextSize.Parent = Verdict
+
+	local function TextLabel(Name: string, Text: string, Right: boolean, Y: number, Height: number, MaxSize: number)
+		local Label = Instance.new("TextLabel")
+		Label.Name = Name
+		Label.Text = Text
+		Label.FontFace = TextFont
+		Label.TextColor3 = Color3.fromRGB(247, 247, 247)
+		Label.TextScaled = true
+		Label.TextXAlignment = if Right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+		Label.Position = if Right then UDim2.fromScale(0.5, Y) else UDim2.new(0, 7, Y, 0)
+		Label.Size = UDim2.new(0.5, -7, Height, 0)
+		Label.BackgroundTransparency = 1
+		local Limit = Instance.new("UITextSizeConstraint")
+		Limit.MaxTextSize = MaxSize
+		Limit.Parent = Label
+		Label.Parent = Panel
+		return Label
+	end
+
+	TextLabel("YourHeading", "YOUR VALUE", false, 0.06, 0.29, 19)
+	TextLabel("TheirHeading", "THEIR VALUE", true, 0.06, 0.29, 19)
+	local YourValue = TextLabel("YourValue", "0", false, 0.63, 0.31, 24)
+	local TheirValue = TextLabel("TheirValue", "0", true, 0.63, 0.31, 24)
+
+	local Bar = Instance.new("Frame")
+	Bar.Name = "Comparison"
+	Bar.Position = UDim2.new(0, 7, 0.41, 0)
+	Bar.Size = UDim2.new(1, -14, 0.14, 0)
+	Bar.BackgroundColor3 = Color3.fromRGB(75, 75, 75)
+	Bar.BorderColor3 = Panel.BorderColor3
+	Bar.BorderSizePixel = 1
+	Bar.Parent = Panel
+
+	local function Fill(Name: string, Color: Color3, Right: boolean)
+		local Segment = Instance.new("Frame")
+		Segment.Name = Name
+		Segment.BackgroundColor3 = Color
+		Segment.BorderSizePixel = 0
+		Segment.AnchorPoint = Vector2.new(if Right then 1 else 0, 0)
+		Segment.Position = UDim2.fromScale(if Right then 1 else 0, 0)
+		Segment.Parent = Bar
+		return Segment
+	end
+	local Left = Fill("YourShare", Color3.fromRGB(194, 48, 43), false)
+	local Right = Fill("TheirShare", Color3.fromRGB(68, 173, 79), true)
+	local Midpoint = Instance.new("Frame")
+	Midpoint.Name = "EqualValue"
+	Midpoint.AnchorPoint = Vector2.new(0.5, 0)
+	Midpoint.Position = UDim2.fromScale(0.5, 0)
+	Midpoint.Size = UDim2.new(0, 2, 1, 0)
+	Midpoint.BackgroundColor3 = Panel.BorderColor3
+	Midpoint.BorderSizePixel = 0
+	Midpoint.ZIndex = 2
+	Midpoint.Parent = Bar
+
+	local Queued = false
+	local Watching: { [Instance]: { RBXScriptConnection } } = {}
+	local Connections: { RBXScriptConnection } = {}
+	local function Schedule()
+		if Queued then
+			return
+		end
+		Queued = true
+		task.defer(function()
+			Queued = false
+			if not Panel.Parent then
+				return
+			end
+			local Seen: { [Instance]: boolean } = {}
+			local function Watch(Node: Instance?, ...: string)
+				if not Node then
+					return
+				end
+				Seen[Node] = true
+				if Watching[Node] then
+					return
+				end
+				local Listeners: { RBXScriptConnection } = {}
+				for _, Property in { ... } do
+					table.insert(Listeners, Node:GetPropertyChangedSignal(Property):Connect(Schedule))
+				end
+				Watching[Node] = Listeners
+			end
+			local function Total(Offer: GuiObject): (number, number)
+				local Sum, Unpriced = 0, 0
+				for _, Slot in Offer:GetChildren() do
+					if not Slot:IsA("GuiObject") then
+						continue
+					end
+					Watch(Slot, "Visible")
+					if not Slot.Visible then
+						continue
+					end
+					local Label, Icon, Amount = GetCardFields(Slot)
+					local Chroma = GetChromaBadge(Slot)
+					Watch(Label, "Text")
+					Watch(Icon, "Image")
+					Watch(Amount, "Text", "Visible")
+					if Chroma then
+						Watch(Chroma, "Visible")
+					end
+					local Id = ResolveItem(Label, Icon, Chroma, Names, Images)
+					local Quote = Id and OfferQuotes[Id]
+					local Count = ReadQuantity(Amount)
+					if Quote and Quote.value and Count then
+						Sum += Quote.value * Count
+					else
+						Unpriced += 1
+					end
+				end
+				return Sum, Unpriced
+			end
+			local Yours, YourUnknown = Total(YourOffer)
+			local Theirs, TheirUnknown = Total(TheirOffer)
+			local function Display(Value: number, Unknown: number): string
+				if Unknown == 0 then
+					return FormatTotal(Value)
+				end
+				return if Value > 0 then FormatTotal(Value) .. " + unpriced" else "Unpriced"
+			end
+			YourValue.Text = Display(Yours, YourUnknown)
+			TheirValue.Text = Display(Theirs, TheirUnknown)
+			local Comparable = YourUnknown == 0 and TheirUnknown == 0 and Yours + Theirs > 0
+			Left.Visible, Right.Visible = Comparable, Comparable
+			local Label = if YourUnknown > 0 or TheirUnknown > 0 then "Unpriced items in trade" else "Add items to see trade breakdown"
+			local Colors = VerdictColors.Neutral
+			if Comparable then
+				Label, Colors = OfferVerdict(Yours, Theirs)
+				local Share = Yours / (Yours + Theirs)
+				Left.Size = UDim2.fromScale(Share, 1)
+				Right.Size = UDim2.fromScale(1 - Share, 1)
+			end
+			Verdict.Text = Label
+			Verdict.BackgroundColor3 = Colors.Background
+			Verdict.TextColor3 = Colors.Text
+			for Node, Listeners in Watching do
+				if not Seen[Node] then
+					for _, Connection in Listeners do
+						Connection:Disconnect()
+					end
+					Watching[Node] = nil
+				end
+			end
+		end)
+	end
+	for _, Offer in { YourOffer, TheirOffer } do
+		table.insert(Connections, Offer.DescendantAdded:Connect(Schedule))
+		table.insert(Connections, Offer.DescendantRemoving:Connect(Schedule))
+	end
+	Panel.Destroying:Connect(function()
+		for _, Connection in Connections do
+			Connection:Disconnect()
+		end
+		for _, Listeners in Watching do
+			for _, Connection in Listeners do
+				Connection:Disconnect()
+			end
+		end
+	end)
+	Schedule()
+end
+
+local QuoteRise = Color3.fromRGB(145, 215, 83)
+local QuoteFall = Color3.fromRGB(253, 113, 109)
+local QuoteLevel = Color3.fromRGB(235, 235, 235)
+
+local function DecodeQuoteHistory(Quote: OfferQuote?, AsOfDay: number): { HistoryPoint }
+	local Points: { HistoryPoint } = {}
+	if not Quote or not Quote.history then
+		return Points
+	end
+
+	local Day = 0
+	for Days, ValueText in Quote.history:gmatch("([%da-z]+)|[%da-z]+|([^|;]+)|[^;]*") do
+		Day += tonumber(Days, 36) or 0
+		if Day > AsOfDay then
+			break
+		end
+		local Value = tonumber(ValueText)
+		if Value and Value >= 0 then
+			local Age = AsOfDay - Day
+			local Point = { Age = Age, Value = Value, Display = ValueText, Recorded = true }
+			local Last = Points[#Points]
+			if Last and Last.Age == Age then
+				Points[#Points] = Point
+			else
+				table.insert(Points, Point)
+			end
+		end
+	end
+	local Last = Points[#Points]
+	if Last then
+		local Current = Quote.value
+		local Changed = Current ~= nil and Current ~= Last.Value
+		if Changed or Last.Age ~= 0 then
+			local Value = Current or Last.Value
+			local Latest = { Age = 0, Value = Value, Display = tostring(Value), Recorded = Changed }
+			if Last.Age == 0 then
+				Points[#Points] = Latest
+			else
+				table.insert(Points, Latest)
+			end
+		end
+	end
+	return Points
+end
+
+local function MovingAverages(History: { HistoryPoint }, Span: number): { { AveragePoint } }
+	local FirstAge = History[1].Age
+	local Sums = { [0] = 0 }
+	local QuoteIndex = 1
+	for Age = FirstAge, 0, -1 do
+		while QuoteIndex < #History and History[QuoteIndex + 1].Age >= Age do
+			QuoteIndex += 1
+		end
+		local Index = FirstAge - Age + 1
+		Sums[Index] = Sums[Index - 1] + History[QuoteIndex].Value
+	end
+	local Curves: { { AveragePoint } } = {}
+	local Stride = math.max(1, math.ceil(Span / 70))
+	for _, Window in { 30, 90 } do
+		local Curve: { AveragePoint } = {}
+		local Age = math.min(Span, FirstAge - Window + 1)
+		while Age >= 0 do
+			local Index = FirstAge - Age + 1
+			table.insert(Curve, { Age = Age, Value = (Sums[Index] - Sums[Index - Window]) / Window })
+			if Age == 0 then
+				break
+			end
+			Age = math.max(0, Age - Stride)
+		end
+		table.insert(Curves, Curve)
+	end
+	return Curves
+end
+
+local AverageColors = { Color3.fromRGB(115, 195, 249), Color3.fromRGB(224, 172, 102) }
+
+local function DrawQuoteHistory(
+	Trace: Frame,
+	Ticks: { TextLabel },
+	History: { HistoryPoint },
+	Lookback: number,
+	Steps: boolean,
+	Averages: boolean
+): (boolean, { QuoteDot }, number)
+	Trace:ClearAllChildren()
+	for _, Tick in Ticks do
+		Tick.Visible = false
+	end
+	local Dots: { QuoteDot } = {}
+	if #History == 0 then
+		return false, Dots, 0
+	end
+	local Span = math.max(1, if Lookback == 0 then History[1].Age else math.min(Lookback, History[1].Age))
+	local Points: { HistoryPoint } = {}
+	local Prior: HistoryPoint? = nil
+	for _, Quote in History do
+		if Quote.Age > Span then
+			Prior = Quote
+		else
+			table.insert(Points, Quote)
+		end
+	end
+	if Prior and (#Points == 0 or Points[1].Age < Span) then
+		table.insert(Points, 1, { Age = Span, Value = Prior.Value, Display = Prior.Display, Recorded = false })
+	end
+	local Curves = if Averages then MovingAverages(History, Span) else {}
+	local Low, High = math.huge, -math.huge
+	for _, Quote in Points do
+		Low, High = math.min(Low, Quote.Value), math.max(High, Quote.Value)
+	end
+	for _, Curve in Curves do
+		for _, Average in Curve do
+			Low, High = math.min(Low, Average.Value), math.max(High, Average.Value)
+		end
+	end
+
+	local function Mark(Name: string, Color: Color3, Position: UDim2, Size: UDim2, Layer: number): Frame
+		local Frame = Instance.new("Frame")
+		Frame.Name = Name
+		Frame.BackgroundColor3 = Color
+		Frame.BorderSizePixel = 0
+		Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		Frame.Position, Frame.Size = Position, Size
+		Frame.ZIndex = Layer
+		Frame.Parent = Trace
+		return Frame
+	end
+	local function Height(Value: number): number
+		return if High == Low then 0.5 else 0.88 - 0.76 * (Value - Low) / (High - Low)
+	end
+	for I, Value in { High, (Low + High) / 2, Low } do
+		if High ~= Low or I == 2 then
+			local Y = Height(Value)
+			local Tick = Ticks[I]
+			local Compact = string.format("%.2f", Value / 1000):gsub("0+$", ""):gsub("%.$", "")
+			Tick.Text = if Value >= 1000 then Compact .. "K" else FormatTotal(Value)
+			Tick.Visible = true
+			Mark("HistoryGuide", Color3.fromRGB(53, 53, 53), UDim2.fromScale(0.5, Y), UDim2.new(1, 0, 0, 1), 1)
+		end
+	end
+	local Size = Trace.AbsoluteSize
+	local Width, HeightPx = math.max(1, Size.X), math.max(1, Size.Y)
+	local function GetXAtAge(Age: number): number
+		return 1 - Age / Span
+	end
+	local function Segment(Name: string, Color: Color3, X: number, Y: number, NextX: number, NextY: number, Layer: number)
+		local DeltaX, DeltaY = (NextX - X) * Width, (NextY - Y) * HeightPx
+		if DeltaX == 0 and DeltaY == 0 then
+			return
+		end
+		local Line = Mark(Name, Color, UDim2.fromScale((X + NextX) / 2, (Y + NextY) / 2),
+			UDim2.fromOffset(math.sqrt(DeltaX * DeltaX + DeltaY * DeltaY), 2), Layer)
+		Line.Rotation = math.deg(math.atan2(DeltaY, DeltaX))
+	end
+	local function Point(Quote: HistoryPoint, Color: Color3)
+		if not Quote.Recorded then
+			return
+		end
+		local X, Y = GetXAtAge(Quote.Age), Height(Quote.Value)
+		local Dot = Mark("QuotePoint", Color, UDim2.fromScale(X, Y), UDim2.fromOffset(4, 4), 4)
+		local Corner = Instance.new("UICorner")
+		Corner.CornerRadius = UDim.new(1, 0)
+		Corner.Parent = Dot
+		table.insert(Dots, { Marker = Dot, Age = Quote.Age, Value = Quote.Display })
+	end
+	for I, Curve in Curves do
+		for J = 2, #Curve do
+			local First, Last = Curve[J - 1], Curve[J]
+			Segment("AverageLine", AverageColors[I], GetXAtAge(First.Age), Height(First.Value), GetXAtAge(Last.Age), Height(Last.Value), 2)
+		end
+	end
+	Point(Points[1], QuoteLevel)
+	for I = 2, #Points do
+		local First, Last = Points[I - 1], Points[I]
+		local X, NextX = GetXAtAge(First.Age), GetXAtAge(Last.Age)
+		local Y, NextY = Height(First.Value), Height(Last.Value)
+		local Color = if Last.Value > First.Value then QuoteRise elseif Last.Value < First.Value then QuoteFall else QuoteLevel
+		if Steps then
+			Segment("QuoteLine", QuoteLevel, X, Y, NextX, Y, 3)
+			Segment("QuoteLine", Color, NextX, Y, NextX, NextY, 3)
+		else
+			Segment("QuoteLine", Color, X, Y, NextX, NextY, 3)
+		end
+		Point(Last, Color)
+	end
+	return true, Dots, Span
+end
+
+local function PointInside(Position: Vector2, Gui: GuiObject): boolean
+	local Origin, Size = Gui.AbsolutePosition, Gui.AbsoluteSize
+	return Position.X >= Origin.X and Position.X <= Origin.X + Size.X
+		and Position.Y >= Origin.Y and Position.Y <= Origin.Y + Size.Y
+end
+
+local function InHoverGap(Position: Vector2, Card: GuiObject, Tip: GuiObject): boolean
+	local CardAt, TipAt = Card.AbsolutePosition, Tip.AbsolutePosition
+	local CardEnd, TipEnd = CardAt + Card.AbsoluteSize, TipAt + Tip.AbsoluteSize
+	local GapTop, GapBottom = if TipAt.Y < CardAt.Y then TipEnd.Y else CardEnd.Y,
+		if TipAt.Y < CardAt.Y then CardAt.Y else TipAt.Y
+	return Position.Y >= GapTop and Position.Y <= GapBottom
+		and Position.X >= math.min(CardAt.X, TipAt.X) and Position.X <= math.max(CardEnd.X, TipEnd.X)
+end
+
+local function ShowTradeHover(
+	TradeGui: ScreenGui,
+	Inventory: GuiObject,
+	YourOffer: GuiObject,
+	TheirOffer: GuiObject,
+	TextFont: Font,
+	Names: CatalogIndex,
+	Images: CatalogIndex,
+	Values: TradeValues,
+	Icons: IconRegistry?
+)
+	local OfferQuotes, AsOfDay = Values.offers, Values.day
+	local Previous = TradeGui:FindFirstChild("TradeQuoteHover")
+	if Previous then
+		Previous:Destroy()
+	end
+	local Layer = Instance.new("Frame")
+	Layer.Name = "TradeQuoteHover"
+	Layer.Size = UDim2.fromScale(1, 1)
+	Layer.BackgroundTransparency = 1
+	Layer.ZIndex = 100
+	Layer.Parent = TradeGui
+
+	local Tip = Instance.new("Frame")
+	Tip.Name = "QuoteDetails"
+	local TipWidth, TipHeight = 434, 174
+	Tip.Size = UDim2.fromOffset(TipWidth, TipHeight)
+	Tip.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	Tip.BorderColor3 = Color3.fromRGB(8, 8, 8)
+	Tip.BorderSizePixel = 2
+	Tip.ZIndex = 2
+	Tip.Visible = false
+	Tip.Parent = Layer
+
+	local Details = Instance.new("Frame")
+	Details.Name = "ItemDetails"
+	Details.Size = UDim2.fromScale(1, 1)
+	Details.BackgroundTransparency = 1
+	Details.Parent = Tip
+
+	local function Label(
+		Parent: GuiObject,
+		Name: string,
+		Text: string,
+		Position: UDim2,
+		Size: UDim2,
+		Color: Color3,
+		Center: boolean?
+	): TextLabel
+		local Node = Instance.new("TextLabel")
+		Node.Name = Name
+		Node.Text = Text
+		Node.FontFace = TextFont
+		Node.TextScaled = true
+		Node.TextXAlignment = if Center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+		Node.TextColor3 = Color
+		Node.BackgroundTransparency = 1
+		Node.Position, Node.Size = Position, Size
+		Node.Parent = Parent
+		return Node
+	end
+	local White = Color3.fromRGB(244, 244, 244)
+	local Muted = Color3.fromRGB(181, 181, 181)
+	local Accent = Color3.fromRGB(126, 201, 248)
+	local DetailValues: { TextLabel } = {}
+	for I, Title in { "Value", "Range", "Stability" } do
+		local Y = 0.23 + (I - 1) * 0.13
+		Label(Details, "Field" .. I, Title, UDim2.fromScale(0.035, Y), UDim2.fromScale(0.15, 0.09), Muted)
+		DetailValues[I] = Label(Details, "Value" .. I, "", UDim2.fromScale(0.19, Y), UDim2.fromScale(0.24, 0.09), White)
+	end
+	DetailValues[1].TextColor3 = Accent
+	DetailValues[1].Size = UDim2.fromScale(0.24, 0.105)
+	Label(Details, "Field4", "Demand", UDim2.fromScale(0.035, 0.62), UDim2.fromScale(0.13, 0.09), Muted)
+	DetailValues[4] = Label(Details, "Value4", "", UDim2.fromScale(0.17, 0.62), UDim2.fromScale(0.05, 0.09), White)
+	Label(Details, "Field5", "Rarity", UDim2.fromScale(0.25, 0.62), UDim2.fromScale(0.115, 0.09), Muted)
+	DetailValues[5] = Label(Details, "Value5", "", UDim2.fromScale(0.37, 0.62), UDim2.fromScale(0.06, 0.09), White)
+	Label(Details, "Field6", "Last Change in Value", UDim2.fromScale(0.035, 0.76), UDim2.fromScale(0.39, 0.09), Muted)
+	DetailValues[6] = Label(Details, "Value6", "", UDim2.fromScale(0.035, 0.87), UDim2.fromScale(0.39, 0.09), White)
+
+	local Divider = Instance.new("Frame")
+	Divider.Position = UDim2.fromScale(0.445, 0.20)
+	Divider.Size = UDim2.new(0, 1, 0.76, 0)
+	Divider.BorderSizePixel = 0
+	Divider.BackgroundColor3 = Color3.fromRGB(67, 67, 67)
+	Divider.Parent = Details
+	local Plot = Instance.new("Frame")
+	Plot.Name = "HistoryPlot"
+	Plot.Position = UDim2.fromScale(0.475, 0.21)
+	Plot.Size = UDim2.fromScale(0.50, 0.68)
+	Plot.BackgroundColor3 = Color3.fromRGB(21, 21, 21)
+	Plot.BorderColor3 = Color3.fromRGB(9, 9, 9)
+	Plot.Parent = Tip
+	local Trace = Instance.new("Frame")
+	Trace.Name = "HistoryTrace"
+	Trace.Position = UDim2.fromScale(0.19, 0)
+	Trace.Size = UDim2.fromScale(0.77, 1)
+	Trace.BackgroundTransparency = 1
+	Trace.Parent = Plot
+	local Ticks: { TextLabel } = {}
+	for I, Y in { 0.12, 0.50, 0.88 } do
+		local Tick = Label(Plot, "HistoryTick" .. I, "", UDim2.fromScale(0.02, Y), UDim2.fromScale(0.145, 0.13), Muted)
+		Tick.AnchorPoint = Vector2.new(0, 0.5)
+		Tick.TextXAlignment = Enum.TextXAlignment.Right
+		Tick.Visible = false
+		Ticks[I] = Tick
+	end
+	local Unavailable = Label(Plot, "NoHistory", "No history available", UDim2.fromScale(0.04, 0.4), UDim2.fromScale(0.92, 0.2), Muted, true)
+	local UnavailableLimit = Instance.new("UITextSizeConstraint")
+	UnavailableLimit.MaxTextSize = 18
+	UnavailableLimit.Parent = Unavailable
+	local LeftDate = Label(Tip, "HistoryStart", "", UDim2.fromScale(0.49, 0.91), UDim2.fromScale(0.20, 0.07), Muted)
+	local RightDate = Label(Tip, "HistoryEnd", "Latest quote", UDim2.fromScale(0.79, 0.91), UDim2.fromScale(0.17, 0.07), Muted)
+	RightDate.TextXAlignment = Enum.TextXAlignment.Right
+
+	local PointHint = Instance.new("Frame")
+	PointHint.Name = "HistoryPointHint"
+	PointHint.BackgroundColor3 = Color3.fromRGB(39, 39, 39)
+	PointHint.BorderColor3 = Color3.fromRGB(9, 9, 9)
+	PointHint.BorderSizePixel = 1
+	PointHint.ZIndex = 5
+	PointHint.Visible = false
+	PointHint.Parent = Plot
+	local PointDate = Label(PointHint, "QuoteDate", "", UDim2.fromScale(0.06, 0.08), UDim2.fromScale(0.88, 0.36), Muted, true)
+	local PointValue = Label(PointHint, "QuoteValue", "", UDim2.fromScale(0.06, 0.51), UDim2.fromScale(0.88, 0.39), White, true)
+
+	local CurrentHistory: { HistoryPoint } = {}
+	local Lookback, Steps, Averages = 90, false, false
+	local Dots: { QuoteDot } = {}
+	local Highlighted: QuoteDot? = nil
+	local function QuoteDate(Age: number): string
+		return DateTime.fromUnixTimestamp((AsOfDay - Age) * 86400):FormatUniversalTime("D MMM YYYY", "en-us")
+	end
+	local function PaintGraph()
+		PointHint.Visible = false
+		Highlighted = nil
+		local Plotted, Span
+		Plotted, Dots, Span = DrawQuoteHistory(Trace, Ticks, CurrentHistory, Lookback, Steps, Averages)
+		Unavailable.Visible = not Plotted
+		LeftDate.Visible, RightDate.Visible = Plotted, Plotted
+		LeftDate.Text = if Averages then "30-day avg" else QuoteDate(Span)
+		RightDate.Text = if Averages then "90-day avg" else "Latest quote"
+		LeftDate.TextColor3 = if Averages then AverageColors[1] else Muted
+		RightDate.TextColor3 = if Averages then AverageColors[2] else Muted
+	end
+	Trace:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if Tip.Visible then
+			PaintGraph()
+		end
+	end)
+
+	local Controls = Instance.new("Frame")
+	Controls.Name = "HistoryControls"
+	Controls.BackgroundTransparency = 1
+	Controls.Parent = Tip
+
+	local ExpandButton = Instance.new("TextButton")
+	ExpandButton.Name = "FullscreenToggle"
+	ExpandButton.AnchorPoint = Vector2.new(1, 0)
+	ExpandButton.BackgroundColor3 = Color3.fromRGB(53, 53, 53)
+	ExpandButton.BorderColor3 = Color3.fromRGB(12, 12, 12)
+	ExpandButton.Text = ""
+	ExpandButton.Parent = Tip
+	local ExpandIcon = AddIcon(ExpandButton, 16)
+
+	local Expanded = false
+	local PlaceAgain = false
+	ExpandButton.Position = UDim2.new(1, -10, 0, 8)
+	ExpandButton.Size = UDim2.fromOffset(24, 22)
+	Controls.Position = UDim2.fromOffset(14, 8)
+	Controls.Size = UDim2.new(1, -54, 0, 22)
+	local function SetExpanded(On: boolean)
+		Expanded = On
+		Details.Visible = not On
+		Tip:SetAttribute("Expanded", On)
+		SetButtonIcon(ExpandButton, ExpandIcon, Icons, if On then "x" else "fullscreen")
+		Plot.Position = UDim2.fromScale(if On then 0.035 else 0.475, 0.21)
+		Plot.Size = UDim2.fromScale(if On then 0.94 else 0.50, 0.68)
+		Trace.Position = UDim2.fromScale(if On then 0.105 else 0.19, 0)
+		Trace.Size = UDim2.fromScale(if On then 0.87 else 0.77, 1)
+		for I, Y in { 0.12, 0.50, 0.88 } do
+			Ticks[I].Position = UDim2.fromScale(if On then 0.01 else 0.02, Y)
+			Ticks[I].Size = UDim2.fromScale(if On then 0.08 else 0.145, 0.13)
+		end
+		LeftDate.Position = UDim2.fromScale(if On then 0.13 else 0.49, 0.91)
+	end
+	SetExpanded(false)
+	ExpandButton.Activated:Connect(function()
+		if Tip.Visible then
+			SetExpanded(not Expanded)
+		end
+	end)
+
+	local RangeButtons: { [number]: TextButton } = {}
+	local StepsButton: TextButton
+	local LinesButton: TextButton
+	local AveragesButton: TextButton
+	local function Selected(Button: TextButton, On: boolean)
+		Button.BackgroundColor3 = if On then Color3.fromRGB(73, 73, 73) else Color3.fromRGB(39, 39, 39)
+		Button.TextColor3 = if On then White else Muted
+		Button:SetAttribute("Selected", On)
+	end
+	local function RepaintControls()
+		for Days, Button in RangeButtons do
+			Selected(Button, Days == Lookback)
+		end
+		Selected(StepsButton, Steps)
+		Selected(LinesButton, not Steps)
+		Selected(AveragesButton, Averages)
+		PaintGraph()
+	end
+	local function ChartButton(Name: string, Text: string, X: number, Width: number, Activate: () -> ()): TextButton
+		local Button = Instance.new("TextButton")
+		Button.Name, Button.Text = Name, Text
+		Button.FontFace = TextFont
+		Button.TextScaled = true
+		Button.AutoButtonColor = false
+		Button.BorderColor3 = Color3.fromRGB(12, 12, 12)
+		Button.Position = UDim2.fromScale(X, 0)
+		Button.Size = UDim2.new(Width, -4, 1, 0)
+		local Limit = Instance.new("UITextSizeConstraint")
+		Limit.MaxTextSize = 14
+		Limit.Parent = Button
+		Button.Activated:Connect(Activate)
+		Button.Parent = Controls
+		return Button
+	end
+	for I, Range in { { "1M", 30 }, { "3M", 90 }, { "1Y", 365 }, { "3Y", 1095 }, { "All", 0 } } do
+		local Caption, Days = Range[1] :: string, Range[2] :: number
+		RangeButtons[Days] = ChartButton("Range" .. Caption, Caption, (I - 1) * 0.085, 0.085, function()
+			Lookback = Days
+			RepaintControls()
+		end)
+	end
+	StepsButton = ChartButton("Steps", "Steps", 0.54, 0.13, function()
+		Steps = true
+		RepaintControls()
+	end)
+	LinesButton = ChartButton("Lines", "Lines", 0.67, 0.13, function()
+		Steps = false
+		RepaintControls()
+	end)
+	AveragesButton = ChartButton("Averages", "Averages", 0.80, 0.20, function()
+		Averages = not Averages
+		RepaintControls()
+	end)
+	RepaintControls()
+
+	local function HighlightPoint(Pointer: Vector2)
+		local Closest: QuoteDot? = nil
+		local Distance = 9
+		if PointInside(Pointer, Plot) then
+			for _, Dot in Dots do
+				local Center = Dot.Marker.AbsolutePosition + Dot.Marker.AbsoluteSize / 2
+				local Offset = (Center - Pointer).Magnitude
+				if Offset < Distance then
+					Closest, Distance = Dot, Offset
+				end
+			end
+		end
+		if not Closest then
+			PointHint.Visible = false
+			Highlighted = nil
+			return
+		end
+		if Closest ~= Highlighted then
+			Highlighted = Closest
+			PointDate.Text = QuoteDate(Closest.Age)
+			local Whole, Decimal = Closest.Value:match("^(%d+)(%.?%d*)$")
+			PointValue.Text = if Whole and Decimal then FormatTotal(tonumber(Whole) or 0) .. Decimal else Closest.Value
+		end
+		local Marker = Closest.Marker
+		local LocalPoint = Marker.AbsolutePosition + Marker.AbsoluteSize / 2 - Plot.AbsolutePosition
+		local Width, Height = math.min(116, math.max(1, Plot.AbsoluteSize.X - 8)), 36
+		local X = math.clamp(LocalPoint.X - Width / 2, 4, math.max(4, Plot.AbsoluteSize.X - Width - 4))
+		local Above = LocalPoint.Y - Height - 7
+		local Y = if Above >= 4 then Above else LocalPoint.Y + 7
+		PointHint.Size = UDim2.fromOffset(Width, Height)
+		PointHint.Position = UDim2.fromOffset(X, math.clamp(Y, 4, math.max(4, Plot.AbsoluteSize.Y - Height - 4)))
+		PointHint.Visible = true
+	end
+
+	local function Render(Id: string?)
+		local Quote = Id and OfferQuotes[Id]
+		local Change = Quote and Quote.change
+		if Change and Quote and Quote.percent then
+			Change ..= " (" .. Quote.percent .. ")"
+		end
+		DetailValues[1].Text = if Quote and Quote.value then FormatTotal(Quote.value) else "Unpriced"
+		DetailValues[2].Text = if Quote and Quote.range then Quote.range else "—"
+		DetailValues[3].Text = if Quote and Quote.stability then Quote.stability else "—"
+		DetailValues[4].Text = if Quote and Quote.demand then tostring(Quote.demand) else "—"
+		DetailValues[5].Text = if Quote and Quote.rarity then tostring(Quote.rarity) else "—"
+		DetailValues[6].Text = Change or "—"
+		DetailValues[6].TextColor3 = if Change and Change:sub(1, 1) == "+" then QuoteRise
+			elseif Change and Change:sub(1, 1) == "-" then QuoteFall else White
+		CurrentHistory = DecodeQuoteHistory(Quote, AsOfDay)
+		PaintGraph()
+	end
+
+	local function IsVisible(Card: GuiObject): boolean
+		local Cursor: Instance? = Card
+		while Cursor and Cursor ~= TradeGui do
+			if Cursor:IsA("GuiObject") and not Cursor.Visible then
+				return false
+			end
+			Cursor = Cursor.Parent
+		end
+		return Cursor == TradeGui and TradeGui.Enabled
+	end
+
+	local Hovered: GuiObject? = nil
+	local Generation = 0
+	local Following: RBXScriptConnection? = nil
+	local Input = game:GetService("UserInputService")
+	local GuiService = game:GetService("GuiService")
+	local function CursorPosition(): Vector2
+		local Inset = GuiService:GetGuiInset()
+		return Input:GetMouseLocation() - Inset
+	end
+	local function Hide()
+		Generation += 1
+		Hovered = nil
+		Tip.Visible = false
+		PointHint.Visible = false
+		Highlighted = nil
+		if Expanded and Layer.Parent then
+			SetExpanded(false)
+		end
+		if Following then
+			Following:Disconnect()
+			Following = nil
+		end
+	end
+
+	local function CardId(Card: GuiObject): string?
+		local Label, Icon = GetCardFields(Card)
+		return ResolveItem(Label, Icon, GetChromaBadge(Card), Names, Images)
+	end
+
+	local function Start(Card: GuiObject, FromEye: boolean?)
+		if Tip.Visible and Hovered then
+			if FromEye then
+				if Hovered == Card then
+					Hide()
+					return
+				end
+			else
+				local Cursor = CursorPosition()
+				if Hovered == Card or PointInside(Cursor, Tip) or InHoverGap(Cursor, Hovered, Tip) then
+					return
+				end
+			end
+		end
+		Hide()
+		Hovered = Card
+		PlaceAgain = true
+		local Expected = Generation
+		task.delay(if FromEye then 0 else 0.45, function()
+			if Generation ~= Expected or not Layer.Parent or not IsVisible(Card) then
+				return
+			end
+			local ShownId = CardId(Card)
+			Render(ShownId)
+			local LastInside = os.clock()
+			local function Position()
+				if not Layer.Parent or not IsVisible(Inventory) then
+					Hide()
+					return
+				end
+				if not IsVisible(Card) then
+					Hide()
+					return
+				end
+				local Cursor = CursorPosition()
+				local CurrentId = CardId(Card)
+				if CurrentId ~= ShownId then
+					ShownId = CurrentId
+					Render(CurrentId)
+				end
+				if PlaceAgain then
+					LastInside = os.clock()
+				end
+				if PlaceAgain or not PointInside(Cursor, Tip) then
+					local Bounds = Layer.AbsoluteSize
+					local Width = math.min(TipWidth, math.max(1, Bounds.X - 16))
+					local Height = math.min(TipHeight, math.max(1, Bounds.Y - 16))
+					local At = Card.AbsolutePosition - Layer.AbsolutePosition
+					local X = math.clamp(At.X + (Card.AbsoluteSize.X - Width) / 2, 8, math.max(8, Bounds.X - Width - 8))
+					local Above = At.Y - Height - 8
+					local Y = if Above >= 8 then Above else At.Y + Card.AbsoluteSize.Y + 8
+					Tip.Size = UDim2.fromOffset(Width, Height)
+					Tip.Position = UDim2.fromOffset(X, math.clamp(Y, 8, math.max(8, Bounds.Y - Height - 8)))
+					PlaceAgain = false
+				end
+				if PointInside(Cursor, Card) or PointInside(Cursor, Tip) or InHoverGap(Cursor, Card, Tip) then
+					LastInside = os.clock()
+				elseif os.clock() - LastInside > 0.25 then
+					Hide()
+					return
+				end
+				HighlightPoint(Cursor)
+			end
+			Tip.Visible = true
+			Position()
+			if Hovered == Card then
+				Following = game:GetService("RunService").RenderStepped:Connect(Position)
+			end
+		end)
+	end
+
+	local function AddEye(Card: GuiObject): TextButton
+		local PreviousEye = Card:FindFirstChild("TradeQuoteEye")
+		if PreviousEye then
+			PreviousEye:Destroy()
+		end
+		local Button = Instance.new("TextButton")
+		Button.Name = "TradeQuoteEye"
+		Button.Text = ""
+		Button.AnchorPoint = Vector2.new(1, 0)
+		Button.Position = UDim2.new(1, -5, 0, 5)
+		Button.Size = UDim2.fromOffset(22, 18)
+		Button.BackgroundColor3 = Color3.fromRGB(31, 31, 31)
+		Button.BackgroundTransparency = 0.18
+		Button.BorderColor3 = Color3.fromRGB(10, 10, 10)
+		Button.Active = true
+		Button.ZIndex = 6
+		SetButtonIcon(Button, AddIcon(Button, 14), Icons, "eye")
+		Button.Parent = Card
+		return Button
+	end
+
+	local AmountOffset = UDim2.fromOffset(2, 20)
+	local Watching: { [GuiObject]: CardWatch } = {}
+	local function UnbindCard(Watch: CardWatch)
+		for _, Connection in Watch.Connections do
+			Connection:Disconnect()
+		end
+		if Watch.Eye then
+			Watch.Eye:Destroy()
+		end
+		local Amount, Original = Watch.Amount, Watch.OriginalAmountPosition
+		if Amount and Original and Amount.Position == Original + AmountOffset then
+			Amount.Position = Original
+		end
+	end
+	local Connections: { RBXScriptConnection } = {}
+	local Queued = false
+	local function Bind()
+		if Queued then
+			return
+		end
+		Queued = true
+		task.defer(function()
+			Queued = false
+			if not Layer.Parent then
+				return
+			end
+			local Seen: { [GuiObject]: boolean } = {}
+			local Lists = GetInventoryGrids(Inventory)
+			table.insert(Lists, YourOffer)
+			table.insert(Lists, TheirOffer)
+			for _, List in Lists do
+				local Offer = List == YourOffer or List == TheirOffer
+				for _, Card in List:GetChildren() do
+					if not Card:IsA("GuiObject") or not GetCardFields(Card) then
+						continue
+					end
+					Seen[Card] = true
+					if not Watching[Card] then
+						if Offer then
+							Watching[Card] = { Connections = {
+								Card.MouseEnter:Connect(function()
+									Start(Card)
+								end),
+								Card.MouseLeave:Connect(function()
+									if Hovered == Card and not Tip.Visible then
+										Hide()
+									end
+								end),
+							} }
+						else
+							local Eye = AddEye(Card)
+							local _, _, Amount = GetCardFields(Card)
+							local Original = if Amount then Amount.Position else nil
+							if Amount then
+								Amount.Position += AmountOffset
+							end
+							Watching[Card] = {
+								Eye = Eye,
+								Amount = Amount,
+								OriginalAmountPosition = Original,
+								Connections = { Eye.Activated:Connect(function()
+									Start(Card, true)
+								end) },
+							}
+						end
+					end
+				end
+			end
+			for Card, Watch in Watching do
+				if not Seen[Card] then
+					if Hovered == Card then
+						Hide()
+					end
+					UnbindCard(Watch)
+					Watching[Card] = nil
+				end
+			end
+		end)
+	end
+	for _, Root in { Inventory, YourOffer, TheirOffer } do
+		table.insert(Connections, Root.DescendantAdded:Connect(Bind))
+		table.insert(Connections, Root.DescendantRemoving:Connect(Bind))
+	end
+	table.insert(Connections, TradeGui:GetPropertyChangedSignal("Enabled"):Connect(Hide))
+	Layer.Destroying:Connect(function()
+		Hide()
+		for _, Connection in Connections do
+			Connection:Disconnect()
+		end
+		for _, Watch in Watching do
+			UnbindCard(Watch)
+		end
+	end)
+	Bind()
+end
+
+local function WaitForChild(Parent: Instance, Name: string): Instance
+	local Child = Parent:WaitForChild(Name, 5)
+	assert(Child, string.format("MM2 trade UI did not load %s.%s", Parent:GetFullName(), Name))
+	return Child
+end
+
+local function ReplaceInventoryFilter(Search: TextBox, Start: () -> (() -> ()))
+	local FilterName = "StopTradeInventoryFilter"
+	local Retired: { BindableEvent } = {}
+	for _, Name in { "StopTradeSearchGridWatch", "StopExhaustedTradeFilter", FilterName } do
+		local Existing = Search:FindFirstChild(Name)
+		if Existing and Existing:IsA("BindableEvent") then
+			Existing.Name = Name .. "Retiring"
+			table.insert(Retired, Existing)
+			Existing:Fire()
+		end
+	end
+	local Marker = Instance.new("BindableEvent")
+	Marker.Name = FilterName
+	Marker.Parent = Search
+
+	if #Retired > 0 then
+		task.wait()
+		for _, Marker in Retired do
+			Marker:Destroy()
+		end
+	end
+	if Search:FindFirstChild(FilterName) ~= Marker then
+		return
+	end
+
+	local Stop = Start()
+	Marker.Event:Connect(function()
+		Stop()
+		Marker:Destroy()
+	end)
+end
+
+local function ReadModule(Parent: Instance?, Name: string): any
+	local Module = if Parent then Parent:FindFirstChild(Name) else nil
+	if Module and Module:IsA("ModuleScript") then
+		local Ok, Data = pcall(require, Module)
+		if Ok and type(Data) == "table" then
+			return Data
+		end
+	end
+	return {}
+end
+
+local function ApplyTradeUI(Values: TradeValues)
+	assert(type(Values) == "table" and type(Values.day) == "number"
+		and type(Values.offers) == "table", "Pass TradeValues.luau built with buildvalues.bat")
+
+	assert(game.PlaceId == 142823291, "Open Murder Mystery 2 before running TradeUI")
+	local Player = game:GetService("Players").LocalPlayer
+	assert(Player, "Run TradeUI on the Roblox client")
+	local PlayerGui = WaitForChild(Player, "PlayerGui")
+	local TradeGui = WaitForChild(PlayerGui, "TradeGUI")
+	local Container = WaitForChild(TradeGui, "Container")
+	local Inventory = WaitForChild(Container, "Items")
+	local Trade = WaitForChild(Container, "Trade")
+	local Actions = WaitForChild(Trade, "Actions")
+	local Accept = WaitForChild(Actions, "Accept")
+	local Decline = WaitForChild(Actions, "Decline")
+	local Cooldown = WaitForChild(Accept, "Cooldown")
+	local WaitLabel = WaitForChild(Cooldown, "Title")
+	local SearchTab = WaitForChild(WaitForChild(Inventory, "Tabs"), "Search")
+	local SearchContainer = WaitForChild(SearchTab, "Container")
+	local Search = WaitForChild(SearchContainer, "SearchText")
+	local YourOfferPane = WaitForChild(Trade, "YourOffer")
+	local TheirOfferPane = WaitForChild(Trade, "TheirOffer")
+	local YourOffer = WaitForChild(YourOfferPane, "Container")
+	local TheirOffer = WaitForChild(TheirOfferPane, "Container")
+	local MainGui = PlayerGui:FindFirstChild("MainGUI")
+	local GameGui = MainGui and MainGui:FindFirstChild("Game")
+	local LegacyInventory = GameGui and GameGui:FindFirstChild("Inventory")
+	local OwnedInventory = if LegacyInventory and LegacyInventory:IsA("GuiObject") then LegacyInventory else nil
+	local CrossPlatform = PlayerGui:FindFirstChild("CrossPlatform")
+	local ResponsiveInventory = CrossPlatform and CrossPlatform:FindFirstChild("Inventory")
+
+	assert(TradeGui:IsA("ScreenGui") and Inventory:IsA("GuiObject"), "Unexpected trade inventory")
+	assert(Accept:IsA("GuiObject") and Decline:IsA("GuiObject") and WaitLabel:IsA("TextLabel"), "Unexpected trade actions")
+	assert(Search:IsA("TextBox") and SearchContainer:IsA("GuiObject") and SearchTab:IsA("GuiObject"), "Unexpected trade search")
+	assert(Actions:IsA("GuiObject") and YourOffer:IsA("GuiObject") and TheirOffer:IsA("GuiObject"), "Unexpected trade offers")
+	assert(YourOfferPane:IsA("GuiObject") and TheirOfferPane:IsA("GuiObject"), "Unexpected trade offer panes")
+
+	FitTradeInventory(Inventory)
+	FitTradeSearch(SearchTab, SearchContainer)
+	FitTradeActions(Accept, Decline, WaitLabel)
+	FitOfferPanes(Actions, YourOfferPane, TheirOfferPane)
+
+	local Title = YourOfferPane:FindFirstChild("Title")
+	local TextFont = if Title and Title:IsA("TextLabel") then Title.FontFace else Font.fromEnum(Enum.Font.SourceSansBold)
+	local Storage = game:GetService("ReplicatedStorage")
+	local Sync = ReadModule(Storage:FindFirstChild("Database"), "Sync")
+	local Aliases = Values.aliases or {}
+	local Names, Images = BuildCatalogIndex(Sync, Aliases)
+	local Profile = ReadModule(Storage:FindFirstChild("Modules"), "ProfileData")
+	local Remotes = Storage:FindFirstChild("Remotes")
+	local InventoryRemotes = Remotes and Remotes:FindFirstChild("Inventory")
+	local Changed = InventoryRemotes and InventoryRemotes:FindFirstChild("ChangeInventoryItem")
+	local InventoryChanged = if Changed and Changed:IsA("RemoteEvent") then Changed else nil
+	local Icons = LoadIcons()
+	ShowOfferValues(Actions, Accept, YourOffer, TheirOffer, TextFont, Names, Images, Values.offers)
+	ShowTradeHover(TradeGui, Inventory, YourOffer, TheirOffer, TextFont, Names, Images, Values, Icons)
+
+	ReplaceInventoryFilter(Search, function()
+		return FilterTradeInventory(
+			TradeGui, Search, Inventory, YourOffer, Names, Images, Aliases,
+			Profile, InventoryChanged, OwnedInventory, ResponsiveInventory
+		)
+	end)
+
+	return {
+		inventoryExpanded = Inventory.Position.Y.Scale == 0 and Inventory.Position.Y.Offset == 0,
+		matchingActionButtons = Accept.Position.Y == Decline.Position.Y and Accept.Size == Decline.Size,
+		cooldownBanner = WaitLabel.Visible,
+		offerValueComparison = Actions:FindFirstChild("TradeOfferValues") ~= nil,
+		quoteHover = TradeGui:FindFirstChild("TradeQuoteHover") ~= nil,
+		searchPersistence = true,
+		hideExhaustedItems = true,
+	}
+end
+
+return ApplyTradeUI

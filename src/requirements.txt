@@ -1,0 +1,2 @@
+botasaurus==4.0.97
+beautifulsoup4==4.15.0
