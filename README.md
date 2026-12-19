@@ -1,12 +1,23 @@
 # MM2 Trade Utils
 
-Download [TradeUI.luau](https://github.com/lithium1on/mm2-tradeutils/releases/latest/download/TradeUI.luau) and [TradeValues.luau](https://github.com/lithium1on/mm2-tradeutils/releases/latest/download/TradeValues.luau) from the same release. The UI takes the table returned by the values module.
+## Run the latest release
 
 ```luau
-require(TradeUI)(require(TradeValues))
+loadstring(game:HttpGet("https://github.com/lithium1on/mm2-tradeutils/releases/latest/download/TradeUI.luau"))()
+```
+
+The [TradeUI.luau release file](https://github.com/lithium1on/mm2-tradeutils/releases/latest/download/TradeUI.luau) loads [TradeValues.luau](https://github.com/lithium1on/mm2-tradeutils/releases/latest/download/TradeValues.luau) from the same release.
+
+To run two downloaded release files from your local workspace instead, pass the values into the launcher:
+
+```luau
+local Values = assert(loadstring(readfile("TradeValues.luau")))()
+assert(loadstring(readfile("TradeUI.luau")))(Values)
 ```
 
 ## Build values locally
+
+The source `TradeUI.luau` is a module that accepts the table returned by `TradeValues.luau`.
 
 On Windows, run `buildvalues.bat`. Pick option 1 to refresh Supreme Values with the saved Roblox item catalog, or option 3 to rebuild offline. Option 2 imports a newer Roblox catalog for matching newly released items. Option 4 refreshes chart history and takes longer.
 

@@ -56,7 +56,7 @@ jobs:
       - name: Rebuild the saved snapshot
         if: inputs.use_saved_snapshot == true
         run: python src/update_roblox_values.py --rebuild-only
-      - name: Identify the release
+      - name: Package the release
         id: version
         run: |
           python - <<'PY'
@@ -71,18 +71,39 @@ jobs:
           metadata = re.search(rb'^local data = \{[^\r\n]*\basOf="(\d{4}-\d{2}-\d{2})"', values, re.M)
           if not ui or not metadata or not values.rstrip().endswith(b"return data"):
               raise SystemExit("Missing or incomplete Luau release files")
+
+          load_ui = b"local function LoadTradeUI()\n" + ui + b"\nend\n"
+          launcher = b"""
+          local Values = ...
+          if Values == nil then
+              local Source = game:HttpGet("%s")
+              Values = assert(loadstring(Source, "@TradeValues.luau"))()
+          end
+          return LoadTradeUI()(Values)
+          """
+
           values_date = date.fromisoformat(metadata[1].decode("ascii"))
-          digest = sha256(sha256(ui).digest() + sha256(values).digest()).hexdigest()[:16]
+          digest = sha256(sha256(load_ui + launcher).digest() + sha256(values).digest()).hexdigest()[:16]
+          tag = f"trade-{values_date}-{digest}"
+          repository = os.environ["GITHUB_REPOSITORY"]
+          if not re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", repository):
+              raise SystemExit("Invalid GitHub repository name")
+          values_url = f"https://github.com/{repository}/releases/download/{tag}/TradeValues.luau"
+          release = Path("release")
+          release.mkdir(exist_ok=True)
+          (release / "TradeUI.luau").write_bytes(load_ui + launcher % values_url.encode("ascii"))
+          (release / "TradeValues.luau").write_bytes(values)
+
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              print(f"tag=trade-{values_date}-{digest}", file=output)
+              print(f"tag={tag}", file=output)
               print(f"values_date={values_date}", file=output)
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trade-luau
           path: |
-            TradeUI.luau
-            TradeValues.luau
+            release/TradeUI.luau
+            release/TradeValues.luau
           if-no-files-found: error
           retention-days: 7
 
@@ -119,7 +140,7 @@ jobs:
           if [[ "$draft" != "true" ]]; then
             gh release create "$RELEASE_TAG" --draft --target "$GITHUB_SHA" \
               --title "Trade UI and Values ($VALUES_DATE)" \
-              --notes "Download both Luau files. Supreme Values snapshot dated $VALUES_DATE."
+              --notes "Running TradeUI.luau loads the matching TradeValues.luau from this release. Supreme Values snapshot dated $VALUES_DATE."
           fi
           gh release upload "$RELEASE_TAG" TradeUI.luau TradeValues.luau --clobber
           gh release edit "$RELEASE_TAG" --draft=false --latest
