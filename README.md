@@ -25,6 +25,8 @@ The Python entry point is `python src/update_roblox_values.py`. Install `src/req
 
 ## GitHub releases
 
-Push the source to `main` to enable the [Refresh trade values workflow](.github/workflows/refresh-values.yml). It runs every day at 06:17 UTC and on changes to the build inputs or UI. You can also run it from the Actions tab. The manual **Build from the repository snapshot** option can publish the bundled snapshot without contacting Supreme Values.
+The [Refresh trade values workflow](.github/workflows/refresh-values.yml) builds and publishes the release when the snapshot, catalog, or UI changes on `main`. You can also rebuild the saved snapshot from the Actions tab.
+
+The Windows task runs `src/publish_daily_snapshot.py` daily while the PC is online and the owner is signed in. It refreshes Supreme Values locally and pushes a snapshot when the generated values change. GitHub Actions then publishes the matching UI and values together. The publisher uses the existing GitHub CLI sign-in.
 
 Each successful refresh can publish both Luau files together. The workflow reuses the saved chart history and Roblox catalog, so import and commit a new catalog when MM2 adds items. To refresh the saved charts, run the full history option locally and commit the updated snapshot. Quote data comes from [Supreme Values](https://supremevalues.com/mm2/).

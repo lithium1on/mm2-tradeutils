@@ -10,14 +10,12 @@ on:
       - data/mm2-sync.txt
       - data/supremevalues.json
       - src/**
-  schedule:
-    - cron: '17 6 * * *'
   workflow_dispatch:
     inputs:
       use_saved_snapshot:
         description: Build from the repository snapshot without contacting Supreme Values
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -45,7 +43,7 @@ jobs:
       - name: Install build dependencies
         run: python -m pip install -r src/requirements.txt
       - name: Refresh Supreme Values
-        if: inputs.use_saved_snapshot != true
+        if: github.event_name == 'workflow_dispatch' && inputs.use_saved_snapshot == false
         shell: bash
         run: |
           browser="$(command -v google-chrome)"
@@ -54,7 +52,7 @@ jobs:
             python src/update_roblox_values.py --browser-path "$browser"
           fi
       - name: Rebuild the saved snapshot
-        if: inputs.use_saved_snapshot == true
+        if: github.event_name == 'push' || inputs.use_saved_snapshot == true
         run: python src/update_roblox_values.py --rebuild-only
       - name: Package the release
         id: version
