@@ -1,12 +1,12 @@
 {
   "source": "https://supremevalues.com/",
-  "scraped_at": "2026-12-18T22:45:16.202195+00:00",
+  "scraped_at": "2026-12-20T08:45:56.890347+00:00",
   "complete": true,
   "categories": {
     "sets": {
       "source_url": "https://supremevalues.com/mm2/sets",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 117,
       "items": [
         {
@@ -1879,26 +1879,24 @@
         {
           "id": "sets:Chroma_Sun_Set",
           "name": "Chroma Sun Set",
-          "value": 15150,
-          "ranged_value": "15,150 - 15,300",
-          "demand": 6,
+          "value": 15400,
+          "demand": 5,
           "rarity": 5,
-          "stability": "Doing Well",
-          "last_change": "+400",
-          "pct_change": "+2.7%",
+          "stability": "Stable",
+          "last_change": "+250",
+          "pct_change": "+1.7%",
           "contains": [
             {
               "id": "chromas:CSR",
               "name": "Chroma Sunrise",
               "category": "chromas",
-              "value": 8900
+              "value": 9000
             },
             {
               "id": "chromas:CSS",
               "name": "Chroma Sunset",
               "category": "chromas",
-              "value": 6250,
-              "ranged_value": "6,250 - 6,400"
+              "value": 6400
             }
           ],
           "aliases": "CSun Set, CSunrise Set",
@@ -2391,13 +2389,13 @@
         {
           "id": "sets:Full_Chroma_Ember_Set",
           "name": "Full C. Ember Set",
-          "value": 12600,
-          "ranged_value": "12,300 - 12,850",
+          "value": 12575,
+          "ranged_value": "12,300 - 12,825",
           "demand": 5,
           "rarity": 5,
           "stability": "Fluctuating",
-          "last_change": "-50",
-          "pct_change": "-0.4%",
+          "last_change": "-25",
+          "pct_change": "-0.2%",
           "contains": [
             {
               "id": "chromas:CEmberbow",
@@ -2416,8 +2414,8 @@
               "id": "chromas:CEmbersickle",
               "name": "Chroma Embersickle",
               "category": "chromas",
-              "value": 1350,
-              "ranged_value": "1,300 - 1,350"
+              "value": 1325,
+              "ranged_value": "1,300 - 1,325"
             }
           ],
           "flippability": "Flippable",
@@ -3337,20 +3335,20 @@
         {
           "id": "sets:Chroma_Embersickle_Set",
           "name": "C. Embersickle Set",
-          "value": 6100,
-          "ranged_value": "5,800 - 6,350",
+          "value": 6075,
+          "ranged_value": "5,800 - 6,325",
           "demand": 5,
           "rarity": 5,
           "stability": "Fluctuating",
-          "last_change": "-50",
-          "pct_change": "-0.8%",
+          "last_change": "-25",
+          "pct_change": "-0.4%",
           "contains": [
             {
               "id": "chromas:CEmbersickle",
               "name": "Chroma Embersickle",
               "category": "chromas",
-              "value": 1350,
-              "ranged_value": "1,300 - 1,350"
+              "value": 1325,
+              "ranged_value": "1,300 - 1,325"
             },
             {
               "id": "chromas:CEmberbow",
@@ -3774,27 +3772,24 @@
         {
           "id": "sets:Chroma_Mortal_Set",
           "name": "Chroma Mortal Set",
-          "value": 2475,
-          "ranged_value": "2,475 - 2,575",
-          "demand": 6,
+          "value": 2525,
+          "demand": 5,
           "rarity": 4,
-          "stability": "Doing Well",
+          "stability": "Stable",
           "last_change": "+50",
-          "pct_change": "+2.1%",
+          "pct_change": "+2.0%",
           "contains": [
             {
               "id": "chromas:CMortal",
               "name": "Chroma Mortal",
               "category": "chromas",
-              "value": 1225,
-              "ranged_value": "1,225 - 1,275"
+              "value": 1250
             },
             {
               "id": "chromas:CImmortal",
               "name": "Chroma Immortal",
               "category": "chromas",
-              "value": 1250,
-              "ranged_value": "1,250 - 1,300"
+              "value": 1275
             }
           ],
           "flippability": "Flippable",
@@ -5330,9 +5325,9 @@
           "id": "sets:Chroma_Icing_Set",
           "name": "Chroma Icing Set",
           "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!",
+          "demand": 6,
+          "rarity": 6,
+          "stability": "Overpaid For",
           "contains": [
             {
               "name": "Chroma Frosting"
@@ -5345,27 +5340,24 @@
         {
           "id": "sets:Travelers_Set",
           "name": "Traveler's Set",
-          "value": 10700,
-          "ranged_value": "10,300 - 10,700",
+          "value": 10500,
           "demand": 5,
           "rarity": 5,
-          "stability": "Underpaid For",
-          "last_change": "-300",
-          "pct_change": "-2.7%",
+          "stability": "Stable",
+          "last_change": "-200",
+          "pct_change": "-1.9%",
           "contains": [
             {
               "id": "ancients:Travelers_Axe",
               "name": "Traveler's Axe",
               "category": "ancients",
-              "value": 6500,
-              "ranged_value": "6,300 - 6,500"
+              "value": 6400
             },
             {
               "id": "godlies:Travelers_Gun",
               "name": "Traveler's Gun",
               "category": "godlies",
-              "value": 4200,
-              "ranged_value": "4,000 - 4,200"
+              "value": 4100
             }
           ],
           "aliases": "Trav Set",
@@ -6578,11 +6570,11 @@
         {
           "id": "sets:Ever_Set",
           "name": "Ever Set",
-          "value": 6300,
-          "ranged_value": "6,300 - 6,400",
+          "value": 6400,
+          "ranged_value": "6,400 - 6,550",
           "demand": 5,
           "rarity": 4,
-          "stability": "Improving",
+          "stability": "Doing Well",
           "last_change": "+100",
           "pct_change": "+1.6%",
           "contains": [
@@ -6590,15 +6582,15 @@
               "id": "godlies:Evergreen",
               "name": "Evergreen",
               "category": "godlies",
-              "value": 2850,
-              "ranged_value": "2,850 - 2,900"
+              "value": 2900,
+              "ranged_value": "2,900 - 2,975"
             },
             {
               "id": "godlies:Evergun",
               "name": "Evergun",
               "category": "godlies",
-              "value": 3450,
-              "ranged_value": "3,450 - 3,500"
+              "value": 3500,
+              "ranged_value": "3,500 - 3,575"
             }
           ],
           "flippability": "Rarely Flippable",
@@ -7625,24 +7617,24 @@
         {
           "id": "sets:Celestial_Set",
           "name": "Celestial Set",
-          "value": 4475,
-          "demand": 5,
+          "value": 4550,
+          "demand": 6,
           "rarity": 4,
           "stability": "Stable",
-          "last_change": "+50",
-          "pct_change": "+1.1%",
+          "last_change": "+75",
+          "pct_change": "+1.7%",
           "contains": [
             {
               "id": "ancients:Celestial",
               "name": "Celestial",
               "category": "ancients",
-              "value": 1950
+              "value": 2000
             },
             {
               "id": "godlies:Constellation",
               "name": "Constellation",
               "category": "godlies",
-              "value": 2525
+              "value": 2550
             }
           ],
           "aliases": "Cel Set",
@@ -9998,12 +9990,12 @@
         {
           "id": "sets:Vampires_Set",
           "name": "Vampire's Set",
-          "value": 2800,
+          "value": 2750,
           "demand": 5,
           "rarity": 4,
           "stability": "Stable",
-          "last_change": "-25",
-          "pct_change": "-0.9%",
+          "last_change": "-50",
+          "pct_change": "-1.8%",
           "contains": [
             {
               "id": "ancients:Vampires_Axe",
@@ -10015,7 +10007,7 @@
               "id": "godlies:Vampires_Gun",
               "name": "Vampire's Gun",
               "category": "godlies",
-              "value": 1600
+              "value": 1550
             }
           ],
           "aliases": "Vamp Set",
@@ -15119,6 +15111,32 @@
             {
               "timestamp": "2026-11-25T20:36:51",
               "value": 650
+            }
+          ]
+        },
+        {
+          "id": "sets:Icing_Set",
+          "name": "Icing Set",
+          "value": 600,
+          "ranged_value": "600 - 700",
+          "demand": 5,
+          "rarity": 4,
+          "stability": "Doing Well",
+          "last_change": "+0",
+          "contains": [
+            {
+              "id": "godlies:Frosting",
+              "name": "Frosting",
+              "category": "godlies",
+              "value": 300,
+              "ranged_value": "300 - 350"
+            },
+            {
+              "id": "godlies:Icing",
+              "name": "Icing",
+              "category": "godlies",
+              "value": 300,
+              "ranged_value": "300 - 350"
             }
           ]
         },
@@ -27488,22 +27506,6 @@
             {
               "timestamp": "2026-11-13T14:20:51",
               "value": 24
-            }
-          ]
-        },
-        {
-          "id": "sets:Icing_Set",
-          "name": "Icing Set",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!",
-          "contains": [
-            {
-              "name": "Frosting"
-            },
-            {
-              "name": "Icing"
             }
           ]
         },
@@ -42564,8 +42566,8 @@
     },
     "uniques": {
       "source_url": "https://supremevalues.com/mm2/uniques",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 105,
       "items": [
         {
@@ -44288,8 +44290,8 @@
     },
     "evos": {
       "source_url": "https://supremevalues.com/mm2/evos",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 16,
       "items": [
         {
@@ -44408,8 +44410,8 @@
     },
     "ancients": {
       "source_url": "https://supremevalues.com/mm2/ancients",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 17,
       "items": [
         {
@@ -44426,10 +44428,9 @@
           "name": "Gingerscope",
           "origin": "Christmas 2023 (Tier 20)",
           "value": 16500,
-          "ranged_value": "16,250 - 16,500",
           "demand": 5,
           "rarity": 4,
-          "stability": "Underpaid For",
+          "stability": "Stable",
           "last_change": "-250",
           "pct_change": "-1.5%",
           "aliases": "GS, GScope, Scope",
@@ -45414,13 +45415,12 @@
           "id": "ancients:Travelers_Axe",
           "name": "Traveler's Axe",
           "origin": "Halloween 2023 (Tier 30)",
-          "value": 6500,
-          "ranged_value": "6,300 - 6,500",
+          "value": 6400,
           "demand": 5,
           "rarity": 5,
-          "stability": "Underpaid For",
-          "last_change": "-200",
-          "pct_change": "-3.0%",
+          "stability": "Stable",
+          "last_change": "-100",
+          "pct_change": "-1.5%",
           "aliases": "Trav Axe, TVA",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 0,
@@ -46505,15 +46505,26 @@
           ]
         },
         {
+          "id": "ancients:Peppermint_Hammer",
+          "name": "Peppermint Hammer",
+          "origin": "Crafting Lollipop and Gingerspray in the Christmas 2026 Workshop",
+          "value": 2200,
+          "ranged_value": "2,200 - 2,400",
+          "demand": 7,
+          "rarity": 6,
+          "stability": "Overpaid For",
+          "last_change": "+0"
+        },
+        {
           "id": "ancients:Celestial",
           "name": "Celestial",
           "origin": "Christmas 2024 (Tier 20)",
-          "value": 1950,
-          "demand": 5,
+          "value": 2000,
+          "demand": 6,
           "rarity": 4,
           "stability": "Stable",
-          "last_change": "+25",
-          "pct_change": "+1.3%",
+          "last_change": "+50",
+          "pct_change": "+2.6%",
           "aliases": "Cel, Celest",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 10,
@@ -49929,15 +49940,6 @@
           ]
         },
         {
-          "id": "ancients:Peppermint_Hammer",
-          "name": "Peppermint Hammer",
-          "origin": "Crafting Lollipop and Gingerspray in the Christmas 2026 Workshop",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
           "id": "ancients:Icebreaker",
           "name": "Icebreaker",
           "origin": "Christmas 2020 (Tier 20)",
@@ -52773,8 +52775,8 @@
     },
     "vintages": {
       "source_url": "https://supremevalues.com/mm2/vintages",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 10,
       "items": [
         {
@@ -53811,8 +53813,8 @@
     },
     "chromas": {
       "source_url": "https://supremevalues.com/mm2/chromas",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 59,
       "items": [
         {
@@ -57692,58 +57694,58 @@
           ]
         },
         {
+          "id": "chromas:CHammer",
+          "name": "C. Peppermint Hammer",
+          "origin": "Crafting Lollipop and Gingerspray in the Christmas 2026 Workshop",
+          "value": 0,
+          "demand": 9,
+          "rarity": 9,
+          "stability": "Overpaid For"
+        },
+        {
           "id": "chromas:CCookiegun",
           "name": "Chroma Cookiegun",
           "origin": "Christmas 2026 (Gifting 100 Gifts)",
           "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "chromas:CFrosting",
-          "name": "Chroma Frosting",
-          "origin": "Christmas 2026 (Item Pack)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
+          "demand": 8,
+          "rarity": 8,
+          "stability": "Overpaid For"
         },
         {
           "id": "chromas:CGingerspray",
           "name": "Chroma Gingerspray",
           "origin": "Christmas 2026 (Tier 30)",
           "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "chromas:CIcing",
-          "name": "Chroma Icing",
-          "origin": "Christmas 2026 (Item Pack)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
+          "demand": 8,
+          "rarity": 8,
+          "stability": "Overpaid For"
         },
         {
           "id": "chromas:CLollipop",
           "name": "Chroma Lollipop",
           "origin": "Christmas 2026 (Unboxing)",
           "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
+          "demand": 7,
+          "rarity": 8,
+          "stability": "Overpaid For"
         },
         {
-          "id": "chromas:CHammer",
-          "name": "C. Peppermint Hammer",
-          "origin": "Crafting Lollipop and Gingerspray in the Christmas 2026 Workshop",
+          "id": "chromas:CFrosting",
+          "name": "Chroma Frosting",
+          "origin": "Christmas 2026 (Item Pack)",
           "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
+          "demand": 6,
+          "rarity": 6,
+          "stability": "Overpaid For"
+        },
+        {
+          "id": "chromas:CIcing",
+          "name": "Chroma Icing",
+          "origin": "Christmas 2026 (Item Pack)",
+          "value": 0,
+          "demand": 6,
+          "rarity": 6,
+          "stability": "Overpaid For"
         },
         {
           "id": "chromas:CRG",
@@ -58154,12 +58156,12 @@
           "name": "Chroma Sunrise",
           "origin": "Summer 2025 (Unboxed)",
           "class": "Godly",
-          "value": 8900,
-          "demand": 6,
+          "value": 9000,
+          "demand": 5,
           "rarity": 5,
           "stability": "Stable",
-          "last_change": "+150",
-          "pct_change": "+1.7%",
+          "last_change": "+100",
+          "pct_change": "+1.1%",
           "aliases": "CSunrise, CSR",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 15,
@@ -58901,13 +58903,12 @@
           "name": "Chroma Sunset",
           "origin": "Summer 2025 (Tier 25)",
           "class": "Godly",
-          "value": 6250,
-          "ranged_value": "6,250 - 6,400",
-          "demand": 6,
+          "value": 6400,
+          "demand": 5,
           "rarity": 5,
-          "stability": "Doing Well",
-          "last_change": "+250",
-          "pct_change": "+4.2%",
+          "stability": "Stable",
+          "last_change": "+150",
+          "pct_change": "+2.4%",
           "aliases": "CSunset, CSS",
           "flippability": "Flippable",
           "chance_of_rising": 40,
@@ -61783,13 +61784,13 @@
           "name": "Chroma Embersickle",
           "origin": "Halloween 2026 (Unboxed)",
           "class": "Godly",
-          "value": 1350,
-          "ranged_value": "1,300 - 1,350",
+          "value": 1325,
+          "ranged_value": "1,300 - 1,325",
           "demand": 5,
           "rarity": 4,
           "stability": "Underpaid For",
-          "last_change": "-50",
-          "pct_change": "-3.6%",
+          "last_change": "-25",
+          "pct_change": "-1.9%",
           "aliases": "CEmbersickle, CEsickle",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 0,
@@ -61880,11 +61881,10 @@
           "name": "Chroma Immortal",
           "origin": "Halloween 2026 (Item Pack)",
           "class": "Godly",
-          "value": 1250,
-          "ranged_value": "1,250 - 1,300",
-          "demand": 6,
+          "value": 1275,
+          "demand": 5,
           "rarity": 4,
-          "stability": "Doing Well",
+          "stability": "Stable",
           "last_change": "+25",
           "pct_change": "+2.0%",
           "aliases": "CImmortal",
@@ -61972,13 +61972,12 @@
           "name": "Chroma Mortal",
           "origin": "Halloween 2026 (Item Pack)",
           "class": "Godly",
-          "value": 1225,
-          "ranged_value": "1,225 - 1,275",
-          "demand": 6,
+          "value": 1250,
+          "demand": 5,
           "rarity": 4,
-          "stability": "Doing Well",
+          "stability": "Stable",
           "last_change": "+25",
-          "pct_change": "+2.1%",
+          "pct_change": "+2.0%",
           "aliases": "CMortal",
           "flippability": "Flippable",
           "chance_of_rising": 40,
@@ -72894,21 +72893,20 @@
     },
     "godlies": {
       "source_url": "https://supremevalues.com/mm2/godlies",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 135,
       "items": [
         {
           "id": "godlies:Travelers_Gun",
           "name": "Traveler's Gun",
           "origin": "Halloween 2023 (Unboxed)",
-          "value": 4200,
-          "ranged_value": "4,000 - 4,200",
+          "value": 4100,
           "demand": 5,
           "rarity": 5,
-          "stability": "Underpaid For",
+          "stability": "Stable",
           "last_change": "-100",
-          "pct_change": "-2.3%",
+          "pct_change": "-2.4%",
           "aliases": "Trav Gun, TVG",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 0,
@@ -73804,13 +73802,13 @@
           "id": "godlies:Evergun",
           "name": "Evergun",
           "origin": "Christmas 2023 (Gifting 100 Gifts)",
-          "value": 3450,
-          "ranged_value": "3,450 - 3,500",
+          "value": 3500,
+          "ranged_value": "3,500 - 3,575",
           "demand": 5,
           "rarity": 4,
-          "stability": "Improving",
+          "stability": "Doing Well",
           "last_change": "+50",
-          "pct_change": "+1.5%",
+          "pct_change": "+1.4%",
           "aliases": "EGun",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 15,
@@ -74591,11 +74589,11 @@
           "id": "godlies:Evergreen",
           "name": "Evergreen",
           "origin": "Christmas 2023 (Unboxed)",
-          "value": 2850,
-          "ranged_value": "2,850 - 2,900",
+          "value": 2900,
+          "ranged_value": "2,900 - 2,975",
           "demand": 5,
           "rarity": 4,
-          "stability": "Improving",
+          "stability": "Doing Well",
           "last_change": "+50",
           "pct_change": "+1.8%",
           "aliases": "EGreen",
@@ -75515,7 +75513,7 @@
           "id": "godlies:Constellation",
           "name": "Constellation",
           "origin": "Christmas 2024 (Unboxed)",
-          "value": 2525,
+          "value": 2550,
           "demand": 5,
           "rarity": 4,
           "stability": "Stable",
@@ -77405,6 +77403,17 @@
           ]
         },
         {
+          "id": "godlies:Gingerspray",
+          "name": "Gingerspray",
+          "origin": "Christmas 2026 (Tier 30)",
+          "value": 1850,
+          "ranged_value": "1,850 - 2,000",
+          "demand": 7,
+          "rarity": 5,
+          "stability": "Overpaid For",
+          "last_change": "+0"
+        },
+        {
           "id": "godlies:Raygun",
           "name": "Raygun",
           "origin": "Halloween 2025 (Tier 25)",
@@ -77975,12 +77984,12 @@
           "id": "godlies:Vampires_Gun",
           "name": "Vampire's Gun",
           "origin": "Halloween 2024 (Unboxed)",
-          "value": 1600,
+          "value": 1550,
           "demand": 5,
           "rarity": 4,
           "stability": "Stable",
-          "last_change": "-25",
-          "pct_change": "-1.5%",
+          "last_change": "-50",
+          "pct_change": "-3.1%",
           "aliases": "Vamp Gun, VG",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 10,
@@ -83532,6 +83541,28 @@
           ]
         },
         {
+          "id": "godlies:Cookiegun",
+          "name": "Cookiegun",
+          "origin": "Christmas 2026 (Gifting 100 Gifts)",
+          "value": 675,
+          "ranged_value": "675 - 750",
+          "demand": 5,
+          "rarity": 5,
+          "stability": "Doing Well",
+          "last_change": "+0"
+        },
+        {
+          "id": "godlies:Lollipop",
+          "name": "Lollipop",
+          "origin": "Christmas 2026 (Unboxed)",
+          "value": 650,
+          "ranged_value": "650 - 725",
+          "demand": 5,
+          "rarity": 5,
+          "stability": "Doing Well",
+          "last_change": "+0"
+        },
+        {
           "id": "godlies:Sunset",
           "name": "Sunset",
           "origin": "Summer 2025 (Tier 25)",
@@ -87334,51 +87365,6 @@
           ]
         },
         {
-          "id": "godlies:Cookiegun",
-          "name": "Cookiegun",
-          "origin": "Christmas 2026 (Gifting 100 Gifts)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "godlies:Frosting",
-          "name": "Frosting",
-          "origin": "Christmas 2026 (Item Pack)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "godlies:Gingerspray",
-          "name": "Gingerspray",
-          "origin": "Christmas 2026 (Tier 30)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "godlies:Icing",
-          "name": "Icing",
-          "origin": "Christmas 2026 (Item Pack)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "godlies:Lollipop",
-          "name": "Lollipop",
-          "origin": "Christmas",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
           "id": "godlies:Batwing",
           "name": "Batwing",
           "origin": "Secret MM2 Item",
@@ -87605,6 +87591,28 @@
               "value": 340
             }
           ]
+        },
+        {
+          "id": "godlies:Frosting",
+          "name": "Frosting",
+          "origin": "Christmas 2026 (Item Pack)",
+          "value": 300,
+          "ranged_value": "300 - 350",
+          "demand": 5,
+          "rarity": 4,
+          "stability": "Doing Well",
+          "last_change": "+0"
+        },
+        {
+          "id": "godlies:Icing",
+          "name": "Icing",
+          "origin": "Christmas 2026 (Item Pack)",
+          "value": 300,
+          "ranged_value": "300 - 350",
+          "demand": 5,
+          "rarity": 4,
+          "stability": "Doing Well",
+          "last_change": "+0"
         },
         {
           "id": "godlies:Blizzard",
@@ -109710,8 +109718,8 @@
     },
     "legendaries": {
       "source_url": "https://supremevalues.com/mm2/legendaries",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 82,
       "items": [
         {
@@ -117500,8 +117508,8 @@
     },
     "rares": {
       "source_url": "https://supremevalues.com/mm2/rares",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 136,
       "items": [
         {
@@ -127086,8 +127094,8 @@
     },
     "uncommons": {
       "source_url": "https://supremevalues.com/mm2/uncommons",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 191,
       "items": [
         {
@@ -136843,8 +136851,8 @@
     },
     "commons": {
       "source_url": "https://supremevalues.com/mm2/commons",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 299,
       "items": [
         {
@@ -143373,7 +143381,7 @@
         {
           "id": "commons:Snow_Whisp_Knife",
           "name": "Snow Whisp (Knife)",
-          "origin": "Christmas 2026 (Unboxing",
+          "origin": "Christmas 2026 (Unboxing)",
           "value": 0,
           "demand": 0,
           "rarity": 0,
@@ -152668,8 +152676,8 @@
     },
     "pets": {
       "source_url": "https://supremevalues.com/mm2/pets",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 77,
       "items": [
         {
@@ -160864,8 +160872,8 @@
     },
     "misc": {
       "source_url": "https://supremevalues.com/mm2/misc",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 13,
       "items": [
         {
@@ -161828,8 +161836,8 @@
     },
     "untradables": {
       "source_url": "https://supremevalues.com/mm2/untradables",
-      "last_updated": "December 17th, 2026 at 10:14 PM",
-      "last_updated_at": "2026-12-17T16:14:00-05:00",
+      "last_updated": "December 20th, 2026 at 12:58 AM",
+      "last_updated_at": "2026-12-19T18:58:56-05:00",
       "item_count": 241,
       "items": [
         {
