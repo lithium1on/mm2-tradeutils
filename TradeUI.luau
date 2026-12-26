@@ -49,6 +49,15 @@ type InventoryLayout = {
 	Sidebar: GuiObject,
 }
 
+type InventoryEntry = {
+	Key: string,
+	QuoteId: string,
+	Name: string,
+	Image: string,
+	Count: number,
+	Value: number?,
+}
+
 local IconFallbacks = {
 	["eye"] = "View",
 	["fullscreen"] = "⛶",
@@ -579,22 +588,25 @@ local function FormatTotal(Total: number): string
 	return Grouped .. Fraction:gsub("0+$", ""):gsub("%.$", "")
 end
 
-local function InventoryTotal(Profile: any, Values: TradeValues): (number?, number, number)
+local function ReadInventory(Profile: any, Sync: any, Values: TradeValues): (number?, number, number, { InventoryEntry })
 	local Weapons = type(Profile.Weapons) == "table" and Profile.Weapons.Owned
 	local Pets = type(Profile.Pets) == "table" and Profile.Pets.Owned
 	if type(Weapons) ~= "table" or type(Pets) ~= "table" then
-		return nil, 0, 0
+		return nil, 0, 0, {}
 	end
 
 	local Total, Priced, Unpriced = 0, 0, 0
 	local Aliases = Values.aliases or {}
-	for Prefix, Owned in { ["Item:"] = Weapons, ["Pets:"] = Pets } do
+	local Entries: { InventoryEntry } = {}
+	for Category, Owned in { Item = Weapons, Pets = Pets } do
+		local Catalog = Sync[Category] or (if Category == "Item" then Sync.Weapons else nil)
 		for Key, Count in Owned do
 			if type(Key) ~= "string" or type(Count) ~= "number" or not (Count > 0 and Count < math.huge) then
 				continue
 			end
-			local Id = Prefix .. Key
-			local Quote = Values.offers[Aliases[Id] or Id]
+			local Id = Category .. ":" .. Key
+			local QuoteId = Aliases[Id] or Id
+			local Quote = Values.offers[QuoteId]
 			local Price = Quote and Quote.value
 			if Price ~= nil then
 				Total += Price * Count
@@ -602,9 +614,30 @@ local function InventoryTotal(Profile: any, Values: TradeValues): (number?, numb
 			else
 				Unpriced += Count
 			end
+			local Data = if type(Catalog) == "table" then Catalog[Key] else nil
+			local Name, Image = Key, ""
+			if type(Data) == "table" then
+				local Label = Data.ItemName or Data.Name
+				if type(Label) == "string" and Label ~= "" then
+					Name = Label
+				end
+				if Data.Chroma == true and not Name:lower():match("^chroma%s") then
+					Name = "Chroma " .. Name
+				end
+				local Source = Data.Image
+				if type(Source) == "string" and Source ~= "" and not Source:match("^%d+$") then
+					Image = Source
+				else
+					local Asset = GetAssetId(Source) or GetAssetId(Data.ItemID)
+					if Asset and Asset ~= "0" then
+						Image = "rbxthumb://type=Asset&w=150&h=150&id=" .. Asset
+					end
+				end
+			end
+			table.insert(Entries, { Key = Id, QuoteId = QuoteId, Name = Name, Image = Image, Count = Count, Value = Price })
 		end
 	end
-	return Total, Priced, Unpriced
+	return Total, Priced, Unpriced, Entries
 end
 
 local function GetInventoryLayouts(Inventory: GuiObject): { InventoryLayout }
@@ -623,125 +656,102 @@ local function GetInventoryLayouts(Inventory: GuiObject): { InventoryLayout }
 	return Layouts
 end
 
-local function CreateValueScan(
+local function ValueLabel(
+	Parent: GuiObject,
 	Name: string,
-	DefaultHeading: string,
+	Text: string,
+	Position: UDim2,
+	Size: UDim2,
 	TextFont: Font,
-	ReadTotal: () -> (number?, number, number, number?)
-): (TextButton, Frame, () -> ())
+	MaxSize: number,
+	Color: Color3,
+	Alignment: Enum.TextXAlignment?
+): TextLabel
+	local Label = Instance.new("TextLabel")
+	Label.Name, Label.Text = Name, Text
+	Label.Position, Label.Size = Position, Size
+	Label.BackgroundTransparency = 1
+	Label.FontFace = TextFont
+	Label.TextColor3 = Color
+	Label.TextScaled = true
+	Label.TextXAlignment = Alignment or Enum.TextXAlignment.Center
+	Label.Parent = Parent
+	local Limit = Instance.new("UITextSizeConstraint")
+	Limit.MaxTextSize = MaxSize
+	Limit.Parent = Label
+	return Label
+end
+
+local function ValueButton(Name: string, Text: string, TextFont: Font): TextButton
 	local Button = Instance.new("TextButton")
-	Button.Name = Name
-	Button.Text = "Scan Value"
+	Button.Name, Button.Text = Name, Text
 	Button.FontFace = TextFont
 	Button.TextScaled = true
 	Button.TextColor3 = Color3.fromRGB(246, 246, 246)
 	Button.BackgroundColor3 = Color3.fromRGB(43, 43, 43)
 	Button.BorderColor3 = Color3.fromRGB(10, 10, 10)
-	Button.BorderSizePixel = 2
-	Button.ZIndex = 8
-	local ButtonTextLimit = Instance.new("UITextSizeConstraint")
-	ButtonTextLimit.MaxTextSize = 19
-	ButtonTextLimit.Parent = Button
+	local Limit = Instance.new("UITextSizeConstraint")
+	Limit.MaxTextSize = 17
+	Limit.Parent = Button
+	return Button
+end
 
+local function InventoryValueReadout(
+	Parent: GuiObject,
+	DefaultHeading: string,
+	TextFont: Font,
+	Compact: boolean?
+): (Frame, (number?, number, number, number?) -> ())
 	local Readout = Instance.new("Frame")
 	Readout.Name = "InventoryValue"
-	Readout.AnchorPoint = Vector2.new(0, 1)
-	Readout.Position = UDim2.fromOffset(0, -6)
-	Readout.Size = UDim2.new(1, 0, 0, 44)
 	Readout.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 	Readout.BorderColor3 = Color3.fromRGB(10, 10, 10)
-	Readout.BorderSizePixel = 2
-	Readout.ZIndex = 9
-	Readout.Visible = false
-	Readout.Parent = Button
-
-	local function AddLine(Name: string, Top: number, Height: number, Size: number, Color: Color3): TextLabel
-		local Line = Instance.new("TextLabel")
-		Line.Name = Name
-		Line.Position = UDim2.new(0, 4, 0, Top)
-		Line.Size = UDim2.new(1, -8, 0, Height)
-		Line.BackgroundTransparency = 1
-		Line.FontFace = TextFont
-		Line.TextColor3 = Color
-		Line.TextScaled = true
-		Line.ZIndex = 10
-		Line.Parent = Readout
-		local Limit = Instance.new("UITextSizeConstraint")
-		Limit.MaxTextSize = Size
-		Limit.Parent = Line
-		return Line
-	end
-
-	local Heading = AddLine("Heading", 2, 11, 13, Color3.fromRGB(195, 195, 195))
-	local TotalLabel = AddLine("Total", 13, 19, 21, Color3.fromRGB(126, 201, 248))
-	local Coverage = AddLine("Coverage", 33, 10, 12, Color3.fromRGB(195, 195, 195))
-	local function Close()
-		Readout.Visible = false
-		Button.Text = "Scan Value"
-	end
-	Button.Activated:Connect(function()
-		if Readout.Visible then
-			Close()
-			return
-		end
-		local Total, Priced, Unpriced, Pending = ReadTotal()
+	Readout.Parent = Parent
+	local Muted = Color3.fromRGB(195, 195, 195)
+	local Heading = ValueLabel(Readout, "Heading", DefaultHeading,
+		UDim2.fromScale(if Compact then 0.045 else 0.05, if Compact then 0.08 else 0.07),
+		UDim2.fromScale(if Compact then 0.48 else 0.9, if Compact then 0.44 else 0.27),
+		TextFont, 12, Muted, if Compact then Enum.TextXAlignment.Left else nil)
+	local Amount = ValueLabel(Readout, "Total", "",
+		UDim2.fromScale(if Compact then 0.54 else 0.05, if Compact then 0.065 else 0.33),
+		UDim2.fromScale(if Compact then 0.415 else 0.9, if Compact then 0.51 else 0.40),
+		TextFont, 20, Color3.fromRGB(126, 201, 248), if Compact then Enum.TextXAlignment.Right else nil)
+	local Coverage = ValueLabel(Readout, "Coverage", "",
+		UDim2.fromScale(0.05, if Compact then 0.58 else 0.74),
+		UDim2.fromScale(0.9, if Compact then 0.32 else 0.20), TextFont, 12, Muted)
+	return Readout, function(Total, Priced, Unpriced, Pending)
 		local Loading = Pending or 0
 		local NothingShown = Pending ~= nil and Priced + Unpriced + Loading == 0
 		Heading.Text = if Unpriced > 0 or Loading > 0 then "PRICED VALUE" else DefaultHeading
-		TotalLabel.Text = if Total == nil or (Loading > 0 and Priced + Unpriced == 0) then "Loading…"
+		Amount.Text = if Total == nil or (Loading > 0 and Priced + Unpriced == 0) then "Loading…"
 			elseif NothingShown then "—"
 			else FormatTotal(Total)
-		Coverage.Text = if Total == nil then "Try again shortly"
+		Coverage.Text = if Total == nil then "Waiting for inventory"
 			elseif NothingShown then "No items shown"
 			elseif Unpriced > 0 and Loading > 0 then FormatTotal(Unpriced) .. " unpriced · " .. FormatTotal(Loading) .. " loading"
 			elseif Loading > 0 then FormatTotal(Loading) .. " loading"
 			elseif Unpriced > 0 then FormatTotal(Unpriced) .. " unpriced"
 			else FormatTotal(Priced) .. " priced copies"
-		Readout.Visible = true
-		Button.Text = "Hide Value"
-	end)
-	return Button, Readout, Close
+	end
 end
 
-local function AddInventoryScan(
-	Layer: GuiObject,
-	Inventory: GuiObject,
-	Layout: InventoryLayout,
-	Profile: any,
-	Values: TradeValues,
-	TextFont: Font
-)
-	local Button, _, Close = CreateValueScan(Layout.View.Name .. "ValueScan", "INVENTORY VALUE", TextFont, function()
-		local Total, Priced, Unpriced = InventoryTotal(Profile, Values)
-		return Total, Priced, Unpriced, nil
-	end)
-	Button.AnchorPoint = Vector2.new(0.5, 1)
-
-	local function Align()
-		local At = Layout.Sidebar.AbsolutePosition - Layer.AbsolutePosition
-		local Size = Layout.Sidebar.AbsoluteSize
-		Button.Position = UDim2.fromOffset(At.X + Size.X / 2, At.Y + Size.Y - 10)
-		Button.Size = UDim2.fromOffset(math.max(1, Size.X - 20), 32)
-		Button.Visible = Inventory.Visible and Layout.View.Visible and Layout.Page.Visible and Layout.Sidebar.Visible
-		if not Button.Visible then
-			Close()
-		end
+local function CreateQuoteEye(Host: GuiObject, Icons: IconRegistry?): TextButton
+	local PreviousEye = Host:FindFirstChild("TradeQuoteEye")
+	if PreviousEye then
+		PreviousEye:Destroy()
 	end
-	local Connections = {
-		Layout.Sidebar:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
-		Layout.Sidebar:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
-		Layer:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
-	}
-	for _, Node in { Inventory, Layout.View, Layout.Page, Layout.Sidebar } do
-		table.insert(Connections, Node:GetPropertyChangedSignal("Visible"):Connect(Align))
-	end
-	Button.Destroying:Connect(function()
-		for _, Connection in Connections do
-			Connection:Disconnect()
-		end
-	end)
-	Button.Parent = Layer
-	Align()
+	local Button = Instance.new("TextButton")
+	Button.Name = "TradeQuoteEye"
+	Button.AnchorPoint = Vector2.new(1, 0)
+	Button.Size = UDim2.fromOffset(22, 18)
+	Button.BackgroundColor3 = Color3.fromRGB(31, 31, 31)
+	Button.BackgroundTransparency = 0.18
+	Button.BorderColor3 = Color3.fromRGB(10, 10, 10)
+	Button.Active = true
+	Button.ZIndex = 6
+	SetButtonIcon(Button, AddIcon(Button, 14), Icons, "eye")
+	Button.Parent = Host
+	return Button
 end
 
 local VerdictColors = {
@@ -1585,27 +1595,6 @@ local function ShowItemQuotes(
 		end)
 	end
 
-	local function AddEye(Host: GuiObject, InContainer: boolean?): TextButton
-		local PreviousEye = Host:FindFirstChild("TradeQuoteEye")
-		if PreviousEye then
-			PreviousEye:Destroy()
-		end
-		local Button = Instance.new("TextButton")
-		Button.Name = "TradeQuoteEye"
-		Button.Text = ""
-		Button.AnchorPoint = Vector2.new(1, 0)
-		Button.Position = if InContainer then UDim2.new(1, -4, 0, 3) else UDim2.new(1, -5, 0, 5)
-		Button.Size = UDim2.fromOffset(22, 18)
-		Button.BackgroundColor3 = Color3.fromRGB(31, 31, 31)
-		Button.BackgroundTransparency = 0.18
-		Button.BorderColor3 = Color3.fromRGB(10, 10, 10)
-		Button.Active = true
-		Button.ZIndex = 6
-		SetButtonIcon(Button, AddIcon(Button, 14), Icons, "eye")
-		Button.Parent = Host
-		return Button
-	end
-
 	local Watching: { [GuiObject]: CardWatch } = {}
 	local function UnbindCard(Watch: CardWatch)
 		for _, Connection in Watch.Connections do
@@ -1664,7 +1653,8 @@ local function ShowItemQuotes(
 							if not Host or not Host:IsA("GuiObject") then
 								continue
 							end
-							local Eye = AddEye(Host, List.EyeInContainer)
+							local Eye = CreateQuoteEye(Host, Icons)
+							Eye.Position = if List.EyeInContainer then UDim2.new(1, -4, 0, 3) else UDim2.new(1, -5, 0, 5)
 							local _, _, Amount = GetCardFields(Card)
 							local Original = if Amount then Amount.Position else nil
 							local AmountOffset = UDim2.fromOffset(if List.EyeInContainer then 0 else 2, 20)
@@ -1729,6 +1719,119 @@ local function ShowItemQuotes(
 		end
 	end)
 	Bind()
+	return Start
+end
+
+local function CreateInventorySummary(
+	Layer: GuiObject,
+	TextFont: Font,
+	Icons: IconRegistry?,
+	OpenQuote: (GuiObject, (GuiObject) -> string?, boolean?) -> ()
+): (Frame, TextButton, (boolean, { InventoryEntry }, boolean?) -> ())
+	local White = Color3.fromRGB(246, 246, 246)
+	local Muted = Color3.fromRGB(177, 177, 177)
+	local Right = Enum.TextXAlignment.Right
+	local Panel = Instance.new("Frame")
+	Panel.Name = "InventorySummary"
+	Panel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	Panel.BorderColor3 = Color3.fromRGB(9, 9, 9)
+	Panel.BorderSizePixel = 2
+	Panel.Active = true
+	Panel.Visible = false
+	Panel.ZIndex = 10
+	Panel.Parent = Layer
+
+	ValueLabel(Panel, "Title", "Inventory Summary", UDim2.fromOffset(14, 8), UDim2.new(1, -60, 0, 27),
+		TextFont, 22, White, Enum.TextXAlignment.Left)
+	local Close = ValueButton("Close", "", TextFont)
+	Close.AnchorPoint = Vector2.new(1, 0)
+	Close.Position = UDim2.new(1, -10, 0, 8)
+	Close.Size = UDim2.fromOffset(26, 26)
+	SetButtonIcon(Close, AddIcon(Close, 16), Icons, "x")
+	Close.Parent = Panel
+
+	local Columns = Instance.new("Frame")
+	Columns.Name = "Columns"
+	Columns.BackgroundTransparency = 1
+	Columns.Position = UDim2.fromOffset(12, 41)
+	Columns.Size = UDim2.new(1, -32, 0, 18)
+	Columns.Parent = Panel
+	local CountPosition, CountSize = UDim2.fromScale(0.57, 0), UDim2.fromScale(0.14, 1)
+	local ValuePosition, ValueSize = UDim2.fromScale(0.73, 0), UDim2.new(0.27, -43, 1, 0)
+	ValueLabel(Columns, "Quantity", "QTY", CountPosition, CountSize, TextFont, 12, Muted, Right)
+	ValueLabel(Columns, "Each", "EACH", ValuePosition, ValueSize, TextFont, 12, Muted, Right)
+
+	local List = Instance.new("ScrollingFrame")
+	List.Name = "Items"
+	List.Position = UDim2.fromOffset(12, 62)
+	List.Size = UDim2.new(1, -24, 1, -74)
+	List.BackgroundColor3 = Color3.fromRGB(23, 23, 23)
+	List.BorderSizePixel = 0
+	List.ScrollBarThickness = 5
+	List.ScrollBarImageColor3 = Color3.fromRGB(155, 155, 155)
+	List.CanvasSize = UDim2.fromOffset(0, 0)
+	List.ScrollingDirection = Enum.ScrollingDirection.Y
+	List.Parent = Panel
+	local RowHeight, RowGap = 38, 2
+	local Rows = Instance.new("UIListLayout")
+	Rows.SortOrder = Enum.SortOrder.LayoutOrder
+	Rows.Padding = UDim.new(0, RowGap)
+	Rows.Parent = List
+
+	local Empty = ValueLabel(Panel, "Empty", "", UDim2.fromScale(0.1, 0.46), UDim2.fromScale(0.8, 0.12),
+		TextFont, 17, Muted)
+	local function Render(Loaded: boolean, Entries: { InventoryEntry }, ResetScroll: boolean?)
+		local ScrollPosition = if ResetScroll then Vector2.zero else List.CanvasPosition
+		for _, Child in List:GetChildren() do
+			if Child:IsA("Frame") then
+				Child:Destroy()
+			end
+		end
+		Empty.Visible = #Entries == 0
+		Empty.Text = if Loaded then "No items to show" else "Loading inventory…"
+		table.sort(Entries, function(A, B)
+			local ValueA, ValueB = A.Value or -math.huge, B.Value or -math.huge
+			if ValueA ~= ValueB then
+				return ValueA > ValueB
+			end
+			local NameA, NameB = A.Name:lower(), B.Name:lower()
+			return if NameA == NameB then A.Key < B.Key else NameA < NameB
+		end)
+		for Rank, Entry in Entries do
+			local Row = Instance.new("Frame")
+			Row.Name = Entry.Key
+			Row.Size = UDim2.new(1, -8, 0, RowHeight)
+			Row.LayoutOrder = Rank
+			Row.BackgroundColor3 = if Rank % 2 == 1 then Color3.fromRGB(37, 37, 37) else Color3.fromRGB(33, 33, 33)
+			Row.BorderSizePixel = 0
+
+			local ItemIcon = Instance.new("ImageLabel")
+			ItemIcon.Name = "ItemIcon"
+			ItemIcon.Position = UDim2.fromOffset(8, 4)
+			ItemIcon.Size = UDim2.fromOffset(30, 30)
+			ItemIcon.BackgroundTransparency = 1
+			ItemIcon.ScaleType = Enum.ScaleType.Fit
+			ItemIcon.Image = Entry.Image
+			ItemIcon.Parent = Row
+			ValueLabel(Row, "ItemName", Entry.Name, UDim2.fromOffset(47, 0), UDim2.new(0.57, -53, 1, 0),
+				TextFont, 17, White, Enum.TextXAlignment.Left)
+			ValueLabel(Row, "Quantity", "×" .. FormatTotal(Entry.Count), CountPosition, CountSize, TextFont, 16, White, Right)
+			ValueLabel(Row, "Each", if Entry.Value ~= nil then FormatTotal(Entry.Value) else "Unpriced",
+				ValuePosition, ValueSize, TextFont, 16, if Entry.Value ~= nil then White else Muted, Right)
+			local Eye = CreateQuoteEye(Row, Icons)
+			Eye.Position = UDim2.new(1, -7, 0, 7)
+			Eye.Size = UDim2.fromOffset(27, 24)
+			Eye.Activated:Connect(function()
+				OpenQuote(Row, function()
+					return Entry.QuoteId
+				end, true)
+			end)
+			Row.Parent = List
+		end
+		List.CanvasSize = UDim2.fromOffset(0, math.max(0, #Entries * (RowHeight + RowGap) - RowGap))
+		List.CanvasPosition = ScrollPosition
+	end
+	return Panel, Close, Render
 end
 
 local function ShowInventoryValues(
@@ -1738,6 +1841,8 @@ local function ShowInventoryValues(
 	PetId: (GuiObject) -> string?,
 	TextFont: Font,
 	Profile: any,
+	Sync: any,
+	InventoryChanged: RemoteEvent?,
 	Values: TradeValues,
 	Icons: IconRegistry?
 ): boolean
@@ -1759,7 +1864,6 @@ local function ShowInventoryValues(
 
 	local VisibilitySources: { GuiObject } = { Inventory }
 	for _, Layout in Layouts do
-		AddInventoryScan(ScanLayer, Inventory, Layout, Profile, Values, TextFont)
 		table.insert(VisibilitySources, Layout.View)
 		table.insert(VisibilitySources, Layout.Page)
 		for _, Name in { "Weapons", "Pets" } do
@@ -1791,7 +1895,109 @@ local function ShowInventoryValues(
 		return Lists
 	end
 
-	ShowItemQuotes(Screen, "InventoryQuoteHover", { Inventory }, VisibilitySources, GetLists, TextFont, Values, Icons)
+	local OpenQuote = ShowItemQuotes(Screen, "InventoryQuoteHover", { Inventory }, VisibilitySources, GetLists, TextFont, Values, Icons)
+	local Summary, Close, Render = CreateInventorySummary(ScanLayer, TextFont, Icons, OpenQuote)
+	local Footers = {}
+	for _, Layout in Layouts do
+		local Footer = Instance.new("Frame")
+		Footer.Name = Layout.View.Name .. "InventoryFooter"
+		Footer.AnchorPoint = Vector2.new(0, 1)
+		Footer.BackgroundTransparency = 1
+		Footer.Parent = ScanLayer
+		local Readout, Update = InventoryValueReadout(Footer, "INVENTORY VALUE", TextFont)
+		local Button = ValueButton("Summary", "Summary", TextFont)
+		Button.AnchorPoint = Vector2.new(0, 1)
+		Button.Position = UDim2.fromScale(0, 1)
+		Button.Parent = Footer
+		table.insert(Footers, { Layout = Layout, Frame = Footer, Readout = Readout, Button = Button, Update = Update })
+	end
+
+	local function Refresh(ResetScroll: boolean?)
+		local Total, Priced, Unpriced, Entries = ReadInventory(Profile, Sync, Values)
+		for _, Footer in Footers do
+			Footer.Update(Total, Priced, Unpriced)
+		end
+		if Summary.Visible then
+			Render(Total ~= nil, Entries, ResetScroll)
+		end
+	end
+	local function Align()
+		local Active: InventoryLayout? = nil
+		local Origin = ScanLayer.AbsolutePosition
+		for _, Footer in Footers do
+			local Layout = Footer.Layout
+			local At = Layout.Sidebar.AbsolutePosition - Origin
+			local Size = Layout.Sidebar.AbsoluteSize
+			local Height = math.min(86, math.max(1, math.floor(Size.Y * 0.18)))
+			local ButtonHeight = math.min(30, math.max(1, math.floor(Height * 0.36)))
+			Footer.Frame.Position = UDim2.fromOffset(At.X + 10, At.Y + Size.Y - 10)
+			Footer.Frame.Size = UDim2.fromOffset(math.max(1, Size.X - 20), Height)
+			Footer.Button.Size = UDim2.new(1, 0, 0, ButtonHeight)
+			Footer.Readout.Size = UDim2.new(1, 0, 0, math.max(1, Height - ButtonHeight - 6))
+			Footer.Frame.Visible = Screen.Enabled and Inventory.Visible and Layout.View.Visible
+				and Layout.Page.Visible and Layout.Sidebar.Visible
+			if Footer.Frame.Visible then
+				Active = Layout
+			end
+		end
+		if not Active then
+			Summary.Visible = false
+			return
+		end
+		local At, Size = Active.Main.AbsolutePosition - Origin, Active.Main.AbsoluteSize
+		local Side = Active.Sidebar.AbsolutePosition - Origin
+		Summary.Position = UDim2.fromOffset(At.X + 8, At.Y + 8)
+		Summary.Size = UDim2.fromOffset(math.max(1, Side.X - At.X - 16), math.max(1, Size.Y - 16))
+	end
+	local function RefreshOnVisibility()
+		Align()
+		if Inventory.Visible and Screen.Enabled then
+			Refresh()
+		end
+	end
+	local Connections = {
+		Inventory:GetPropertyChangedSignal("Visible"):Connect(RefreshOnVisibility),
+		Screen:GetPropertyChangedSignal("Enabled"):Connect(RefreshOnVisibility),
+		ScanLayer:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+	}
+	for _, Footer in Footers do
+		local Layout = Footer.Layout
+		Footer.Button.Activated:Connect(function()
+			Summary.Visible = not Summary.Visible
+			if Summary.Visible then
+				Refresh(true)
+			end
+		end)
+		for _, Node in { Layout.View, Layout.Page } do
+			table.insert(Connections, Node:GetPropertyChangedSignal("Visible"):Connect(RefreshOnVisibility))
+		end
+		table.insert(Connections, Layout.Sidebar:GetPropertyChangedSignal("Visible"):Connect(Align))
+		for _, Node in { Layout.Main, Layout.Sidebar } do
+			table.insert(Connections, Node:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align))
+			table.insert(Connections, Node:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align))
+		end
+	end
+	Close.Activated:Connect(function()
+		Summary.Visible = false
+	end)
+	if InventoryChanged then
+		table.insert(Connections, InventoryChanged.OnClientEvent:Connect(function(Category)
+			if Inventory.Visible and (Category == "Weapons" or Category == "Item" or Category == "Pets") then
+				task.defer(function()
+					if ScanLayer.Parent then
+						Refresh()
+					end
+				end)
+			end
+		end))
+	end
+	ScanLayer.Destroying:Connect(function()
+		for _, Connection in Connections do
+			Connection:Disconnect()
+		end
+	end)
+	Align()
+	Refresh()
 	return true
 end
 
@@ -1863,8 +2069,18 @@ local function ShowProfileScan(
 	if not Weapons or not Weapons:IsA("GuiObject") then
 		return false
 	end
+	local Title = Weapons:FindFirstChild("Title")
+	if not Title or not Title:IsA("GuiObject") then
+		return false
+	end
+	local Username = Title:FindFirstChild("Username")
+	local OriginalNameSize = if Username and Username:IsA("GuiObject") then Username.Size else nil
 	local Previous = Screen:FindFirstChild("ProfileScanOverlay")
 	if Previous then
+		local Original = Previous:GetAttribute("OriginalTitleSize")
+		if OriginalNameSize and typeof(Original) == "UDim2" then
+			OriginalNameSize = Original
+		end
 		Previous:Destroy()
 	end
 	local Layer = Instance.new("Frame")
@@ -1872,30 +2088,53 @@ local function ShowProfileScan(
 	Layer.Size = UDim2.fromScale(1, 1)
 	Layer.BackgroundTransparency = 1
 	Layer.ZIndex = 99
+	Layer:SetAttribute("OriginalTitleSize", OriginalNameSize)
 	Layer.Parent = Screen
 
-	local Button, Readout, Close = CreateValueScan("ProfileValueScan", "LISTED VALUE", TextFont, function()
-		return ProfileInventoryTotal(Main, WeaponId, PetId, Quotes)
-	end)
-	Button.AnchorPoint = Vector2.new(1, 0)
-	Readout.AnchorPoint = Vector2.new(1, 0)
-	Readout.Position = UDim2.new(1, 0, 1, 6)
-	Readout.Size = UDim2.new(0, 148, 0, 44)
+	local Button = ValueButton("ProfileValueScan", "Scan Value", TextFont)
+	Button.AnchorPoint = Vector2.new(1, 0.5)
 	Button.Parent = Layer
+	local Readout, Update = InventoryValueReadout(Button, "LISTED VALUE", TextFont, true)
+	Readout.AnchorPoint = Vector2.new(1, 0)
+	Readout.Position = UDim2.fromOffset(-8, 0)
+	Readout.Visible = false
+	local ReservedNameSize = OriginalNameSize
+	local function Close()
+		Readout.Visible = false
+		Button.Text = "Scan Value"
+	end
+	Button.Activated:Connect(function()
+		if Readout.Visible then
+			Close()
+		else
+			Update(ProfileInventoryTotal(Main, WeaponId, PetId, Quotes))
+			Readout.Visible = true
+			Button.Text = "Hide Value"
+		end
+	end)
 
 	local function Align()
-		local Position = Main.AbsolutePosition - Layer.AbsolutePosition
-		local Size = Main.AbsoluteSize
-		Button.Position = UDim2.fromOffset(Position.X + Size.X - 10, Position.Y + 8)
-		Button.Size = UDim2.fromOffset(math.min(118, math.max(1, Size.X * 0.26)), 26)
-		Button.Visible = View.Visible and Main.Visible and Weapons.Visible
+		local Position = Title.AbsolutePosition - Layer.AbsolutePosition
+		local Size = Title.AbsoluteSize
+		local Width = math.min(286, Size.X * 0.48)
+		local Height = math.min(34, math.max(1, Size.Y - 12))
+		local ButtonWidth = math.min(110, math.max(1, math.floor(Width * 0.42)))
+		Button.Position = UDim2.fromOffset(Position.X + Size.X - 9, Position.Y + Size.Y / 2)
+		Button.Size = UDim2.fromOffset(ButtonWidth, Height)
+		Readout.Size = UDim2.fromOffset(math.max(1, Width - ButtonWidth - 8), Height)
+		Button.Visible = View.Visible and Main.Visible and Weapons.Visible and Title.Visible
 		if not Button.Visible then
 			Close()
 		end
+		if Username and Username:IsA("GuiObject") and OriginalNameSize then
+			ReservedNameSize = OriginalNameSize - UDim2.fromOffset(math.ceil(Width + 12), 0)
+			Username.Size = ReservedNameSize
+		end
 	end
 	local Connections = {
-		Main:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
-		Main:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
+		Title:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+		Title:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
+		Title:GetPropertyChangedSignal("Visible"):Connect(Align),
 		Main:GetPropertyChangedSignal("Visible"):Connect(Align),
 		Weapons:GetPropertyChangedSignal("Visible"):Connect(Align),
 		Layer:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
@@ -1913,6 +2152,11 @@ local function ShowProfileScan(
 	Layer.Destroying:Connect(function()
 		for _, Connection in Connections do
 			Connection:Disconnect()
+		end
+		local Current = Screen:FindFirstChild("ProfileScanOverlay")
+		if (Current == nil or Current == Layer) and Username and Username:IsA("GuiObject")
+			and OriginalNameSize and Username.Size == ReservedNameSize then
+			Username.Size = OriginalNameSize
 		end
 	end)
 	Align()
@@ -2044,7 +2288,7 @@ local function ApplyTradeUI(Values: TradeValues)
 	local WeaponId = BuildItemResolver(Sync, Aliases, "Item")
 	local PetId = BuildItemResolver(Sync, Aliases, "Pets")
 	if CrossPlatform and CrossPlatform:IsA("ScreenGui") and ResponsiveInventory and ResponsiveInventory:IsA("GuiObject") then
-		InventoryScan = ShowInventoryValues(CrossPlatform, ResponsiveInventory, WeaponId, PetId, TextFont, Profile, Values, Icons)
+		InventoryScan = ShowInventoryValues(CrossPlatform, ResponsiveInventory, WeaponId, PetId, TextFont, Profile, Sync, InventoryChanged, Values, Icons)
 	end
 	local ViewProfile = GameGui and GameGui:FindFirstChild("ViewProfile")
 	if MainGui and MainGui:IsA("ScreenGui") and ViewProfile and ViewProfile:IsA("GuiObject") then
