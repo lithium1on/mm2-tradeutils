@@ -47,11 +47,12 @@ type InventoryLayout = {
 	Page: GuiObject,
 	Main: GuiObject,
 	Sidebar: GuiObject,
+	Content: GuiObject,
 }
 
 type InventoryEntry = {
 	Key: string,
-	QuoteId: string,
+	QuoteId: string?,
 	Name: string,
 	Image: string,
 	Count: number,
@@ -648,9 +649,13 @@ local function GetInventoryLayouts(Inventory: GuiObject): { InventoryLayout }
 		local Page = if Name == "Small" and Container then Container:FindFirstChild("Contents") else Container
 		local Main = Page and Page:FindFirstChild("Main")
 		local Sidebar = Main and Main:FindFirstChild("Equipped")
+		local ItemsPane = Main and Main:FindFirstChild("Items")
+		local Items = ItemsPane and ItemsPane:FindFirstChild("Items")
+		local Content = (Items and Items:FindFirstChild("Container")) or ItemsPane
 		if View and View:IsA("GuiObject") and Page and Page:IsA("GuiObject")
-			and Main and Main:IsA("GuiObject") and Sidebar and Sidebar:IsA("GuiObject") then
-			table.insert(Layouts, { View = View, Page = Page, Main = Main, Sidebar = Sidebar })
+			and Main and Main:IsA("GuiObject") and Sidebar and Sidebar:IsA("GuiObject")
+			and Content and Content:IsA("GuiObject") then
+			table.insert(Layouts, { View = View, Page = Page, Main = Main, Sidebar = Sidebar, Content = Content })
 		end
 	end
 	return Layouts
@@ -1722,6 +1727,13 @@ local function ShowItemQuotes(
 	return Start
 end
 
+local function FitSummary(Panel: Frame, Layer: GuiObject, Content: GuiObject)
+	local At, Size = Content.AbsolutePosition - Layer.AbsolutePosition, Content.AbsoluteSize
+	local Width, Height = math.max(1, Layer.AbsoluteSize.X), math.max(1, Layer.AbsoluteSize.Y)
+	Panel.Position = UDim2.fromScale(At.X / Width, At.Y / Height)
+	Panel.Size = UDim2.fromScale(Size.X / Width, Size.Y / Height)
+end
+
 local function CreateInventorySummary(
 	Layer: GuiObject,
 	TextFont: Font,
@@ -1736,6 +1748,7 @@ local function CreateInventorySummary(
 	Panel.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
 	Panel.BorderColor3 = Color3.fromRGB(9, 9, 9)
 	Panel.BorderSizePixel = 2
+	Panel.BorderMode = Enum.BorderMode.Inset
 	Panel.Active = true
 	Panel.Visible = false
 	Panel.ZIndex = 10
@@ -1997,10 +2010,7 @@ local function ShowInventoryValues(
 			Summary.Visible = false
 			return
 		end
-		local At, Size = Active.Main.AbsolutePosition - Origin, Active.Main.AbsoluteSize
-		local Side = Active.Sidebar.AbsolutePosition - Origin
-		Summary.Position = UDim2.fromOffset(At.X + 8, At.Y + 8)
-		Summary.Size = UDim2.fromOffset(math.max(1, Side.X - At.X - 16), math.max(1, Size.Y - 16))
+		FitSummary(Summary, ScanLayer, Active.Content)
 	end
 	local function RefreshOnVisibility()
 		Align()
@@ -2012,6 +2022,7 @@ local function ShowInventoryValues(
 		Inventory:GetPropertyChangedSignal("Visible"):Connect(RefreshOnVisibility),
 		Screen:GetPropertyChangedSignal("Enabled"):Connect(RefreshOnVisibility),
 		ScanLayer:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+		ScanLayer:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
 	}
 	for _, Footer in Footers do
 		local Layout = Footer.Layout
@@ -2025,7 +2036,7 @@ local function ShowInventoryValues(
 			table.insert(Connections, Node:GetPropertyChangedSignal("Visible"):Connect(RefreshOnVisibility))
 		end
 		table.insert(Connections, Layout.Sidebar:GetPropertyChangedSignal("Visible"):Connect(Align))
-		for _, Node in { Layout.Main, Layout.Sidebar } do
+		for _, Node in { Layout.Content, Layout.Sidebar } do
 			table.insert(Connections, Node:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align))
 			table.insert(Connections, Node:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align))
 		end
@@ -2054,13 +2065,15 @@ local function ShowInventoryValues(
 	return true
 end
 
-local function ProfileInventoryTotal(
+local function ReadProfileInventory(
 	Main: GuiObject,
 	WeaponId: (GuiObject) -> string?,
 	PetId: (GuiObject) -> string?,
 	Quotes: OfferQuotes
-): (number, number, number, number)
+): (number, number, number, number, { InventoryEntry })
 	local Total, Priced, Unpriced, Pending = 0, 0, 0, 0
+	local Entries: { InventoryEntry } = {}
+	local ByKey: { [string]: InventoryEntry } = {}
 	for _, Shelf in {
 		{ Name = "Weapons", Pages = { "Current", "Classic", "Holiday" }, Resolve = WeaponId },
 		{ Name = "Pets", Pages = { "Current" }, Resolve = PetId },
@@ -2078,7 +2091,7 @@ local function ProfileInventoryTotal(
 				if not Card:IsA("GuiObject") or not Card.Visible then
 					continue
 				end
-				local Label, _, Amount = GetCardFields(Card)
+				local Label, Icon, Amount = GetCardFields(Card)
 				if not Label or not Label.Visible then
 					continue
 				end
@@ -2100,10 +2113,25 @@ local function ProfileInventoryTotal(
 				else
 					Unpriced += Count
 				end
+				local Name = Label.Text
+				local Badge = GetChromaBadge(Card)
+				if Badge and Badge.Visible and not Text:match("^chroma%s") then
+					Name = "Chroma " .. Name
+				end
+				local Image = if Icon then Icon.Image else ""
+				local Key = Shelf.Name .. ":" .. Card.Name .. "|" .. Name .. "|" .. (GetAssetId(Image) or Image)
+				local Existing = ByKey[Key]
+				if Existing then
+					Existing.Count += Count
+				else
+					local Entry = { Key = Key, QuoteId = Id, Name = Name, Image = Image, Count = Count, Value = Price }
+					ByKey[Key] = Entry
+					table.insert(Entries, Entry)
+				end
 			end
 		end
 	end
-	return Total, Priced, Unpriced, Pending
+	return Total, Priced, Unpriced, Pending, Entries
 end
 
 local function ShowProfileScan(
@@ -2111,8 +2139,9 @@ local function ShowProfileScan(
 	View: GuiObject,
 	WeaponId: (GuiObject) -> string?,
 	PetId: (GuiObject) -> string?,
-	Quotes: OfferQuotes,
-	TextFont: Font
+	Values: TradeValues,
+	TextFont: Font,
+	Icons: IconRegistry?
 ): boolean
 	local Main = View:FindFirstChild("Main")
 	if not Main or not Main:IsA("GuiObject") then
@@ -2123,7 +2152,9 @@ local function ShowProfileScan(
 		return false
 	end
 	local Title = Weapons:FindFirstChild("Title")
-	if not Title or not Title:IsA("GuiObject") then
+	local Items = Weapons:FindFirstChild("Items")
+	local Grid = Items and Items:FindFirstChild("Background")
+	if not Title or not Title:IsA("GuiObject") or not Grid or not Grid:IsA("GuiObject") then
 		return false
 	end
 	local Username = Title:FindFirstChild("Username")
@@ -2144,41 +2175,74 @@ local function ShowProfileScan(
 	Layer:SetAttribute("OriginalTitleSize", OriginalNameSize)
 	Layer.Parent = Screen
 
-	local Button = ValueButton("ProfileValueScan", "Scan Value", TextFont)
-	Button.AnchorPoint = Vector2.new(1, 0.5)
-	Button.Parent = Layer
-	local Readout, Update = InventoryValueReadout(Button, "LISTED VALUE", TextFont, true)
+	local OpenQuote = ShowItemQuotes(Screen, "ProfileQuoteHover", {}, {}, function()
+		return {}
+	end, TextFont, Values, Icons)
+	local Summary, CloseSummary, Render = CreateInventorySummary(Layer, TextFont, Icons, OpenQuote)
+	Summary.Name = "ProfileInventorySummary"
+	local ScanButton = ValueButton("ProfileValueScan", "Scan Value", TextFont)
+	local SummaryButton = ValueButton("ProfileSummary", "Summary", TextFont)
+	for _, Button in { ScanButton, SummaryButton } do
+		Button.AnchorPoint = Vector2.new(1, 0.5)
+		Button.Parent = Layer
+	end
+	local Readout, Update = InventoryValueReadout(ScanButton, "LISTED VALUE", TextFont, true)
 	Readout.AnchorPoint = Vector2.new(1, 0)
 	Readout.Position = UDim2.fromOffset(-8, 0)
 	Readout.Visible = false
 	local ReservedNameSize = OriginalNameSize
 	local function Close()
 		Readout.Visible = false
-		Button.Text = "Scan Value"
+		Summary.Visible = false
+		ScanButton.Text = "Scan Value"
 	end
-	Button.Activated:Connect(function()
-		if Readout.Visible then
-			Close()
-		else
-			Update(ProfileInventoryTotal(Main, WeaponId, PetId, Quotes))
-			Readout.Visible = true
-			Button.Text = "Hide Value"
+	local function Refresh(ResetScroll: boolean?)
+		if not Readout.Visible and not Summary.Visible then
+			return
 		end
+		local Total, Priced, Unpriced, Pending, Entries = ReadProfileInventory(Main, WeaponId, PetId, Values.offers)
+		if Readout.Visible then
+			Update(Total, Priced, Unpriced, Pending)
+		end
+		if Summary.Visible then
+			Render(Pending == 0, Entries, ResetScroll)
+		end
+	end
+	ScanButton.Activated:Connect(function()
+		Readout.Visible = not Readout.Visible
+		ScanButton.Text = if Readout.Visible then "Hide Value" else "Scan Value"
+		if Readout.Visible then
+			Refresh()
+		end
+	end)
+	SummaryButton.Activated:Connect(function()
+		Summary.Visible = not Summary.Visible
+		if Summary.Visible then
+			Refresh(true)
+		end
+	end)
+	CloseSummary.Activated:Connect(function()
+		Summary.Visible = false
 	end)
 
 	local function Align()
 		local Position = Title.AbsolutePosition - Layer.AbsolutePosition
 		local Size = Title.AbsoluteSize
-		local Width = math.min(286, Size.X * 0.48)
+		local Width = math.min(388, Size.X * 0.56)
 		local Height = math.min(34, math.max(1, Size.Y - 12))
-		local ButtonWidth = math.min(110, math.max(1, math.floor(Width * 0.42)))
-		Button.Position = UDim2.fromOffset(Position.X + Size.X - 9, Position.Y + Size.Y / 2)
-		Button.Size = UDim2.fromOffset(ButtonWidth, Height)
-		Readout.Size = UDim2.fromOffset(math.max(1, Width - ButtonWidth - 8), Height)
-		Button.Visible = View.Visible and Main.Visible and Weapons.Visible and Title.Visible
-		if not Button.Visible then
+		local ButtonWidth = math.min(108, math.max(1, math.floor(Width * 0.29)))
+		local Right, Center = Position.X + Size.X - 9, Position.Y + Size.Y / 2
+		SummaryButton.Position = UDim2.fromOffset(Right, Center)
+		SummaryButton.Size = UDim2.fromOffset(ButtonWidth, Height)
+		ScanButton.Position = UDim2.fromOffset(Right - ButtonWidth - 8, Center)
+		ScanButton.Size = SummaryButton.Size
+		Readout.Size = UDim2.fromOffset(math.max(1, Width - 2 * ButtonWidth - 16), Height)
+		local Show = Screen.Enabled and View.Visible and Main.Visible and Weapons.Visible and Title.Visible
+		ScanButton.Visible, SummaryButton.Visible = Show, Show
+		if not Show then
 			Close()
 		end
+		FitSummary(Summary, Layer, Grid)
 		if Username and Username:IsA("GuiObject") and OriginalNameSize then
 			ReservedNameSize = OriginalNameSize - UDim2.fromOffset(math.ceil(Width + 12), 0)
 			Username.Size = ReservedNameSize
@@ -2188,18 +2252,40 @@ local function ShowProfileScan(
 		Title:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
 		Title:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
 		Title:GetPropertyChangedSignal("Visible"):Connect(Align),
+		Grid:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+		Grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
 		Main:GetPropertyChangedSignal("Visible"):Connect(Align),
 		Weapons:GetPropertyChangedSignal("Visible"):Connect(Align),
 		Layer:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+		Layer:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
 		View:GetPropertyChangedSignal("Visible"):Connect(Align),
-		Screen:GetPropertyChangedSignal("Enabled"):Connect(Close),
+		Screen:GetPropertyChangedSignal("Enabled"):Connect(Align),
 	}
+	local Queued = false
+	local function OnCardsChanged()
+		if Queued or (not Readout.Visible and not Summary.Visible) then
+			return
+		end
+		Queued = true
+		task.defer(function()
+			Queued = false
+			if Layer.Parent then
+				Refresh()
+			end
+		end)
+	end
 	for _, Name in { "Weapons", "Pets" } do
 		local Category = Main:FindFirstChild(Name)
 		local Header = Category and Category:FindFirstChild("Title")
-		local Username = Header and Header:FindFirstChild("Username")
-		if Username and Username:IsA("TextLabel") then
-			table.insert(Connections, Username:GetPropertyChangedSignal("Text"):Connect(Close))
+		local Label = Header and Header:FindFirstChild("Username")
+		if Label and Label:IsA("TextLabel") then
+			table.insert(Connections, Label:GetPropertyChangedSignal("Text"):Connect(Close))
+		end
+		local Inventory = Category and Category:FindFirstChild("Items")
+		local Cards = Inventory and Inventory:FindFirstChild("Container")
+		if Cards then
+			table.insert(Connections, Cards.DescendantAdded:Connect(OnCardsChanged))
+			table.insert(Connections, Cards.DescendantRemoving:Connect(OnCardsChanged))
 		end
 	end
 	Layer.Destroying:Connect(function()
@@ -2214,6 +2300,87 @@ local function ShowProfileScan(
 	end)
 	Align()
 	return true
+end
+
+local function WatchProfileScan(
+	PlayerGui: PlayerGui,
+	WeaponId: (GuiObject) -> string?,
+	PetId: (GuiObject) -> string?,
+	Values: TradeValues,
+	TextFont: Font,
+	Icons: IconRegistry?
+): boolean
+	local Previous = PlayerGui:FindFirstChild("TradeUIProfileWatcher")
+	if Previous then
+		Previous:Destroy()
+	end
+	local Watcher = Instance.new("Folder")
+	Watcher.Name = "TradeUIProfileWatcher"
+	Watcher.Parent = PlayerGui
+	local MountedTitle: Instance? = nil
+	local MountedGrid: Instance? = nil
+	local MountedLayer: Instance? = nil
+	local MountedQuotes: Instance? = nil
+	local function Unmount()
+		if MountedLayer then
+			MountedLayer:Destroy()
+		end
+		if MountedQuotes then
+			MountedQuotes:Destroy()
+		end
+		MountedLayer, MountedQuotes = nil, nil
+	end
+	local function Mount(): boolean
+		local Screen = PlayerGui:FindFirstChild("MainGUI")
+		local Hud = Screen and Screen:FindFirstChild("Game")
+		local View = Hud and Hud:FindFirstChild("ViewProfile")
+		local Main = View and View:FindFirstChild("Main")
+		local Weapons = Main and Main:FindFirstChild("Weapons")
+		local Title = Weapons and Weapons:FindFirstChild("Title")
+		local Items = Weapons and Weapons:FindFirstChild("Items")
+		local Grid = Items and Items:FindFirstChild("Background")
+		if MountedLayer and MountedLayer.Parent ~= Screen then
+			Unmount()
+		end
+		if not Screen or not Screen:IsA("ScreenGui") or not View or not View:IsA("GuiObject") or not Title or not Grid then
+			Unmount()
+			return false
+		end
+		if Title == MountedTitle and Grid == MountedGrid and MountedLayer and MountedLayer.Parent == Screen then
+			return true
+		end
+		if not ShowProfileScan(Screen, View, WeaponId, PetId, Values, TextFont, Icons) then
+			return false
+		end
+		MountedTitle, MountedGrid = Title, Grid
+		MountedLayer = Screen:FindFirstChild("ProfileScanOverlay")
+		MountedQuotes = Screen:FindFirstChild("ProfileQuoteHover")
+		return true
+	end
+	local WatchedParents = { Main = "ViewProfile", Weapons = "Main", Title = "Weapons", Items = "Weapons", Background = "Items" }
+	local Queued = false
+	local function OnTreeChanged(Node: Instance)
+		local Name = Node.Name
+		local Parent = Node.Parent
+		local InProfile = Parent and Parent.Name == WatchedParents[Name] and Node:FindFirstAncestor("ViewProfile")
+		if Queued or not (Name == "MainGUI" or Name == "ViewProfile" or InProfile or Node == MountedTitle or Node == MountedGrid) then
+			return
+		end
+		Queued = true
+		task.defer(function()
+			Queued = false
+			if Watcher.Parent then
+				Mount()
+			end
+		end)
+	end
+	local Added = PlayerGui.DescendantAdded:Connect(OnTreeChanged)
+	local Removing = PlayerGui.DescendantRemoving:Connect(OnTreeChanged)
+	Watcher.Destroying:Connect(function()
+		Added:Disconnect()
+		Removing:Disconnect()
+	end)
+	return Mount()
 end
 
 local function WaitForChild(Parent: Instance, Name: string): Instance
@@ -2337,16 +2504,12 @@ local function ApplyTradeUI(Values: TradeValues)
 	ShowItemQuotes(TradeGui, "TradeQuoteHover", { Inventory, YourOffer, TheirOffer }, {}, GetTradeLists, TextFont, Values, Icons)
 
 	local InventoryScan = false
-	local ProfileScan = false
 	local WeaponId = BuildItemResolver(Sync, Aliases, "Item")
 	local PetId = BuildItemResolver(Sync, Aliases, "Pets")
 	if CrossPlatform and CrossPlatform:IsA("ScreenGui") and ResponsiveInventory and ResponsiveInventory:IsA("GuiObject") then
 		InventoryScan = ShowInventoryValues(CrossPlatform, ResponsiveInventory, WeaponId, PetId, TextFont, Profile, Sync, InventoryChanged, Values, Icons)
 	end
-	local ViewProfile = GameGui and GameGui:FindFirstChild("ViewProfile")
-	if MainGui and MainGui:IsA("ScreenGui") and ViewProfile and ViewProfile:IsA("GuiObject") then
-		ProfileScan = ShowProfileScan(MainGui, ViewProfile, WeaponId, PetId, Values.offers, TextFont)
-	end
+	local ProfileScan = WatchProfileScan(PlayerGui, WeaponId, PetId, Values, TextFont, Icons)
 
 	ReplaceInventoryFilter(Search, function()
 		return FilterTradeInventory(
