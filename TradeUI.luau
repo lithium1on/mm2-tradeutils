@@ -1859,6 +1859,10 @@ local function ShowProfileScan(
 	if not Main or not Main:IsA("GuiObject") then
 		return false
 	end
+	local Weapons = Main:FindFirstChild("Weapons")
+	if not Weapons or not Weapons:IsA("GuiObject") then
+		return false
+	end
 	local Previous = Screen:FindFirstChild("ProfileScanOverlay")
 	if Previous then
 		Previous:Destroy()
@@ -1884,7 +1888,7 @@ local function ShowProfileScan(
 		local Size = Main.AbsoluteSize
 		Button.Position = UDim2.fromOffset(Position.X + Size.X - 10, Position.Y + 8)
 		Button.Size = UDim2.fromOffset(math.min(118, math.max(1, Size.X * 0.26)), 26)
-		Button.Visible = View.Visible and Main.Visible
+		Button.Visible = View.Visible and Main.Visible and Weapons.Visible
 		if not Button.Visible then
 			Close()
 		end
@@ -1893,6 +1897,7 @@ local function ShowProfileScan(
 		Main:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
 		Main:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
 		Main:GetPropertyChangedSignal("Visible"):Connect(Align),
+		Weapons:GetPropertyChangedSignal("Visible"):Connect(Align),
 		Layer:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
 		View:GetPropertyChangedSignal("Visible"):Connect(Align),
 		Screen:GetPropertyChangedSignal("Enabled"):Connect(Close),
