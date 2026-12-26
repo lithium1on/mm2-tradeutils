@@ -2153,7 +2153,6 @@ local function ShowProfileScan(
 	end
 	local Username = Title:FindFirstChild("Username")
 	local OriginalNameSize = if Username and Username:IsA("GuiObject") then Username.Size else nil
-	local OriginalItemsPosition, OriginalItemsSize = Items.Position, Items.Size
 	local Previous = Screen:FindFirstChild("ProfileScanOverlay")
 	if Previous then
 		local Original = Previous:GetAttribute("OriginalTitleSize")
@@ -2163,7 +2162,7 @@ local function ShowProfileScan(
 		local OriginalPosition = Previous:GetAttribute("OriginalItemsPosition")
 		local OriginalSize = Previous:GetAttribute("OriginalItemsSize")
 		if typeof(OriginalPosition) == "UDim2" and typeof(OriginalSize) == "UDim2" then
-			OriginalItemsPosition, OriginalItemsSize = OriginalPosition, OriginalSize
+			Items.Position, Items.Size = OriginalPosition, OriginalSize
 		end
 		Previous:Destroy()
 	end
@@ -2173,8 +2172,6 @@ local function ShowProfileScan(
 	Layer.BackgroundTransparency = 1
 	Layer.ZIndex = 99
 	Layer:SetAttribute("OriginalTitleSize", OriginalNameSize)
-	Layer:SetAttribute("OriginalItemsPosition", OriginalItemsPosition)
-	Layer:SetAttribute("OriginalItemsSize", OriginalItemsSize)
 	Layer.Parent = Screen
 
 	local OpenQuote = ShowItemQuotes(Screen, "ProfileQuoteHover", {}, {}, function()
@@ -2189,13 +2186,12 @@ local function ShowProfileScan(
 	end
 	local Padding, ReadoutHeight = 8, 64
 	local Readout, Update = InventoryValueReadout(Layer, "LISTED VALUE", TextFont)
+	Readout.Active = true
+	Readout.ZIndex = 12
 	local ReservedNameSize = OriginalNameSize
 	local function SetValueVisible(Visible: boolean)
 		Readout.Visible = Visible
 		ScanButton.Text = if Visible then "Hide Value" else "Scan Value"
-		local Shift = UDim2.fromOffset(0, if Visible then ReadoutHeight + 2 * Padding else 0)
-		Items.Position = OriginalItemsPosition + Shift
-		Items.Size = OriginalItemsSize - Shift
 	end
 	SetValueVisible(false)
 	local function Close()
@@ -2239,10 +2235,19 @@ local function ShowProfileScan(
 		local ButtonWidth = math.min(110, math.max(1, math.floor(Size.X * 0.22)))
 		local Width = 2 * ButtonWidth + Padding
 		local Right, Top = Position.X + Size.X - Padding, Position.Y + (Size.Y - Height) / 2
+		local ScanLeft = Right - Width
 		local ButtonSize = Vector2.new(ButtonWidth, Height)
 		PlaceOverlay(SummaryButton, Layer, Vector2.new(Right - ButtonWidth, Top), ButtonSize)
-		PlaceOverlay(ScanButton, Layer, Vector2.new(Right - Width, Top), ButtonSize)
-		PlaceOverlay(Readout, Layer, Vector2.new(Right - Width, Position.Y + Size.Y + Padding), Vector2.new(Width, ReadoutHeight))
+		PlaceOverlay(ScanButton, Layer, Vector2.new(ScanLeft, Top), ButtonSize)
+		local Bounds, Origin = Layer.AbsoluteSize, Layer.AbsolutePosition
+		local PopupWidth = math.clamp(Bounds.X - 2 * Padding, 1, 168)
+		local Left, Upper = Origin.X + Padding, Origin.Y + Padding
+		local X = math.clamp(ScanLeft + (ButtonWidth - PopupWidth) / 2, Left,
+			math.max(Left, Origin.X + Bounds.X - PopupWidth - Padding))
+		local Above = Top - ReadoutHeight - Padding
+		local Y = if Above >= Upper then Above else math.clamp(Top + Height + Padding, Upper,
+			math.max(Upper, Origin.Y + Bounds.Y - ReadoutHeight - Padding))
+		PlaceOverlay(Readout, Layer, Vector2.new(X, Y), Vector2.new(PopupWidth, ReadoutHeight))
 		local Show = Screen.Enabled and View.Visible and Main.Visible and Weapons.Visible and Title.Visible
 		ScanButton.Visible, SummaryButton.Visible = Show, Show
 		if not Show then
@@ -2267,6 +2272,17 @@ local function ShowProfileScan(
 		View:GetPropertyChangedSignal("Visible"):Connect(Align),
 		Screen:GetPropertyChangedSignal("Enabled"):Connect(Align),
 	}
+	local Input = game:GetService("UserInputService")
+	table.insert(Connections, Input.InputBegan:Connect(function(Stroke)
+		local Type = Stroke.UserInputType
+		if not Readout.Visible or (Type ~= Enum.UserInputType.MouseButton1 and Type ~= Enum.UserInputType.Touch) then
+			return
+		end
+		local Pointer = Vector2.new(Stroke.Position.X, Stroke.Position.Y)
+		if not PointInside(Pointer, Readout) and not PointInside(Pointer, ScanButton) then
+			SetValueVisible(false)
+		end
+	end))
 	local Queued = false
 	local function OnCardsChanged()
 		if Queued or (not Readout.Visible and not Summary.Visible) then
@@ -2302,9 +2318,6 @@ local function ShowProfileScan(
 		if Current == nil or Current == Layer then
 			if Username and Username:IsA("GuiObject") and OriginalNameSize and Username.Size == ReservedNameSize then
 				Username.Size = OriginalNameSize
-			end
-			if Items.Parent then
-				Items.Position, Items.Size = OriginalItemsPosition, OriginalItemsSize
 			end
 		end
 	end)
