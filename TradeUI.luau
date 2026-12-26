@@ -1495,9 +1495,9 @@ local function ShowItemQuotes(
 	local Following: RBXScriptConnection? = nil
 	local Input = game:GetService("UserInputService")
 	local GuiService = game:GetService("GuiService")
-	local function CursorPosition(Position: Vector2?): Vector2
+	local function CursorPosition(): Vector2
 		local Inset = GuiService:GetGuiInset()
-		return (Position or Input:GetMouseLocation()) - Inset
+		return Input:GetMouseLocation() - Inset
 	end
 	local function Hide()
 		Generation += 1
@@ -1713,7 +1713,7 @@ local function ShowItemQuotes(
 		if Stroke.UserInputType ~= Enum.UserInputType.MouseButton1 and Stroke.UserInputType ~= Enum.UserInputType.Touch then
 			return
 		end
-		local Pointer = CursorPosition(Vector2.new(Stroke.Position.X, Stroke.Position.Y))
+		local Pointer = Vector2.new(Stroke.Position.X, Stroke.Position.Y)
 		if not PointInside(Pointer, Tip) and not PointInside(Pointer, Hovered) then
 			Hide()
 		end
