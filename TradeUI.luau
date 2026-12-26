@@ -682,7 +682,7 @@ local function ValueLabel(
 	return Label
 end
 
-local function ValueButton(Name: string, Text: string, TextFont: Font): TextButton
+local function ValueButton(Name: string, Text: string, TextFont: Font, MaxSize: number?): TextButton
 	local Button = Instance.new("TextButton")
 	Button.Name, Button.Text = Name, Text
 	Button.FontFace = TextFont
@@ -691,7 +691,7 @@ local function ValueButton(Name: string, Text: string, TextFont: Font): TextButt
 	Button.BackgroundColor3 = Color3.fromRGB(43, 43, 43)
 	Button.BorderColor3 = Color3.fromRGB(10, 10, 10)
 	local Limit = Instance.new("UITextSizeConstraint")
-	Limit.MaxTextSize = 17
+	Limit.MaxTextSize = MaxSize or 17
 	Limit.Parent = Button
 	return Button
 end
@@ -1754,17 +1754,26 @@ local function CreateInventorySummary(
 	Columns.Name = "Columns"
 	Columns.BackgroundTransparency = 1
 	Columns.Position = UDim2.fromOffset(12, 41)
-	Columns.Size = UDim2.new(1, -32, 0, 18)
+	Columns.Size = UDim2.new(1, -32, 0, 20)
 	Columns.Parent = Panel
 	local CountPosition, CountSize = UDim2.fromScale(0.57, 0), UDim2.fromScale(0.14, 1)
 	local ValuePosition, ValueSize = UDim2.fromScale(0.73, 0), UDim2.new(0.27, -43, 1, 0)
-	ValueLabel(Columns, "Quantity", "QTY", CountPosition, CountSize, TextFont, 12, Muted, Right)
-	ValueLabel(Columns, "Each", "EACH", ValuePosition, ValueSize, TextFont, 12, Muted, Right)
+	local function SortButton(Name: string, Text: string, Position: UDim2, Size: UDim2): TextButton
+		local Button = ValueButton(Name, Text, TextFont, 12)
+		Button.Position, Button.Size = Position, Size
+		local Padding = Instance.new("UIPadding")
+		Padding.PaddingLeft, Padding.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
+		Padding.Parent = Button
+		Button.Parent = Columns
+		return Button
+	end
+	local QuantityButton = SortButton("Quantity", "QTY", CountPosition, CountSize)
+	local EachButton = SortButton("Each", "EACH", ValuePosition, ValueSize)
 
 	local List = Instance.new("ScrollingFrame")
 	List.Name = "Items"
-	List.Position = UDim2.fromOffset(12, 62)
-	List.Size = UDim2.new(1, -24, 1, -74)
+	List.Position = UDim2.fromOffset(12, 65)
+	List.Size = UDim2.new(1, -24, 1, -77)
 	List.BackgroundColor3 = Color3.fromRGB(23, 23, 23)
 	List.BorderSizePixel = 0
 	List.ScrollBarThickness = 5
@@ -1780,29 +1789,69 @@ local function CreateInventorySummary(
 
 	local Empty = ValueLabel(Panel, "Empty", "", UDim2.fromScale(0.1, 0.46), UDim2.fromScale(0.8, 0.12),
 		TextFont, 17, Muted)
-	local function Render(Loaded: boolean, Entries: { InventoryEntry }, ResetScroll: boolean?)
-		local ScrollPosition = if ResetScroll then Vector2.zero else List.CanvasPosition
-		for _, Child in List:GetChildren() do
-			if Child:IsA("Frame") then
-				Child:Destroy()
-			end
+	local SortColumn: "Quantity" | "Each" = "Each"
+	local Descending = true
+	local Displayed: { InventoryEntry } = {}
+	local ItemRows: { [string]: Frame } = {}
+	local function UpdateHeaders()
+		local Arrow = if Descending then " ↓" else " ↑"
+		for Column, Button in { Quantity = QuantityButton, Each = EachButton } do
+			local Selected = Column == SortColumn
+			local Caption = if Column == "Each" then "EACH" else "QTY"
+			Button.Text = Caption .. (if Selected then Arrow else "")
+			Button.TextColor3 = if Selected then White else Muted
+			Button.BackgroundColor3 = if Selected then Color3.fromRGB(58, 58, 58) else Color3.fromRGB(40, 40, 40)
 		end
-		Empty.Visible = #Entries == 0
-		Empty.Text = if Loaded then "No items to show" else "Loading inventory…"
-		table.sort(Entries, function(A, B)
-			local ValueA, ValueB = A.Value or -math.huge, B.Value or -math.huge
+	end
+	local function OrderRows()
+		table.sort(Displayed, function(A, B)
+			if SortColumn == "Quantity" and A.Count ~= B.Count then
+				return if Descending then A.Count > B.Count else A.Count < B.Count
+			end
+			local ValueA, ValueB = A.Value, B.Value
 			if ValueA ~= ValueB then
-				return ValueA > ValueB
+				if ValueA == nil or ValueB == nil then
+					return ValueA ~= nil
+				end
+				return if SortColumn == "Each" and not Descending then ValueA < ValueB else ValueA > ValueB
 			end
 			local NameA, NameB = A.Name:lower(), B.Name:lower()
 			return if NameA == NameB then A.Key < B.Key else NameA < NameB
 		end)
-		for Rank, Entry in Entries do
+		for Rank, Entry in Displayed do
+			local Row = ItemRows[Entry.Key]
+			Row.LayoutOrder = Rank
+			Row.BackgroundColor3 = if Rank % 2 == 1 then Color3.fromRGB(37, 37, 37) else Color3.fromRGB(33, 33, 33)
+		end
+	end
+	local function SelectSort(Column: "Quantity" | "Each")
+		Descending = if Column == SortColumn then not Descending else true
+		SortColumn = Column
+		UpdateHeaders()
+		OrderRows()
+		List.CanvasPosition = Vector2.zero
+	end
+	QuantityButton.Activated:Connect(function()
+		SelectSort("Quantity")
+	end)
+	EachButton.Activated:Connect(function()
+		SelectSort("Each")
+	end)
+	UpdateHeaders()
+
+	local function Render(Loaded: boolean, Entries: { InventoryEntry }, ResetScroll: boolean?)
+		local ScrollPosition = if ResetScroll then Vector2.zero else List.CanvasPosition
+		for _, Row in ItemRows do
+			Row:Destroy()
+		end
+		table.clear(ItemRows)
+		Displayed = Entries
+		Empty.Visible = #Entries == 0
+		Empty.Text = if Loaded then "No items to show" else "Loading inventory…"
+		for _, Entry in Entries do
 			local Row = Instance.new("Frame")
 			Row.Name = Entry.Key
 			Row.Size = UDim2.new(1, -8, 0, RowHeight)
-			Row.LayoutOrder = Rank
-			Row.BackgroundColor3 = if Rank % 2 == 1 then Color3.fromRGB(37, 37, 37) else Color3.fromRGB(33, 33, 33)
 			Row.BorderSizePixel = 0
 
 			local ItemIcon = Instance.new("ImageLabel")
@@ -1826,6 +1875,10 @@ local function CreateInventorySummary(
 					return Entry.QuoteId
 				end, true)
 			end)
+			ItemRows[Entry.Key] = Row
+		end
+		OrderRows()
+		for _, Row in ItemRows do
 			Row.Parent = List
 		end
 		List.CanvasSize = UDim2.fromOffset(0, math.max(0, #Entries * (RowHeight + RowGap) - RowGap))
