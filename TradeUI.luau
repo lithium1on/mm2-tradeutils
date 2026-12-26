@@ -28,9 +28,25 @@ type QuoteDot = { Marker: Frame, Age: number, Value: string }
 
 type CardWatch = {
 	Connections: { RBXScriptConnection },
+	Resolve: (GuiObject) -> string?,
 	Eye: TextButton?,
 	Amount: TextLabel?,
 	OriginalAmountPosition: UDim2?,
+	AmountOffset: UDim2?,
+}
+
+type QuoteList = {
+	Grid: GuiObject,
+	Resolve: (GuiObject) -> string?,
+	Offer: boolean?,
+	EyeInContainer: boolean?,
+}
+
+type InventoryLayout = {
+	View: GuiObject,
+	Page: GuiObject,
+	Main: GuiObject,
+	Sidebar: GuiObject,
 }
 
 local IconFallbacks = {
@@ -198,10 +214,13 @@ local function AddIdentity(Index: CatalogIndex, Key: string, Id: string)
 	Index[Key] = if Current == nil or Current == Id then Id else false
 end
 
-local function BuildCatalogIndex(Sync: any, Aliases: { [string]: string }?): (CatalogIndex, CatalogIndex)
+local function BuildCatalogIndex(Sync: any, Aliases: { [string]: string }?, OnlyCategory: string?): (CatalogIndex, CatalogIndex)
 	local Names: CatalogIndex = {}
 	local Images: CatalogIndex = {}
 	for _, Category in { "Item", "Pets" } do
+		if OnlyCategory and Category ~= OnlyCategory then
+			continue
+		end
 		local Group = Sync[Category] or (if Category == "Item" then Sync.Weapons else nil)
 		if type(Group) ~= "table" then
 			continue
@@ -229,7 +248,8 @@ local function BuildCatalogIndex(Sync: any, Aliases: { [string]: string }?): (Ca
 end
 
 local function GetChromaBadge(Card: GuiObject): GuiObject?
-	local Tags = Card:FindFirstChild("Tags")
+	local Container = Card:FindFirstChild("Container")
+	local Tags = Card:FindFirstChild("Tags") or (Container and Container:FindFirstChild("Tags"))
 	local Badge = Tags and Tags:FindFirstChild("Chroma")
 	return if Badge and Badge:IsA("GuiObject") then Badge else nil
 end
@@ -251,6 +271,19 @@ local function ResolveItem(
 		Id = Names[Key]
 	end
 	return if type(Id) == "string" then Id else nil
+end
+
+local function BuildItemResolver(Sync: any, Aliases: { [string]: string }, Category: string): (GuiObject) -> string?
+	local Group = Sync[Category] or (if Category == "Item" then Sync.Weapons else nil)
+	local Names, Images = BuildCatalogIndex(Sync, Aliases, Category)
+	return function(Card)
+		if type(Group) == "table" and type(Group[Card.Name]) == "table" then
+			local Id = Category .. ":" .. Card.Name
+			return Aliases[Id] or Id
+		end
+		local Label, Icon = GetCardFields(Card)
+		return ResolveItem(Label, Icon, GetChromaBadge(Card), Names, Images)
+	end
 end
 
 local function ReadQuantity(Amount: TextLabel?): number?
@@ -544,6 +577,171 @@ local function FormatTotal(Total: number): string
 	end
 	local Grouped = Whole:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
 	return Grouped .. Fraction:gsub("0+$", ""):gsub("%.$", "")
+end
+
+local function InventoryTotal(Profile: any, Values: TradeValues): (number?, number, number)
+	local Weapons = type(Profile.Weapons) == "table" and Profile.Weapons.Owned
+	local Pets = type(Profile.Pets) == "table" and Profile.Pets.Owned
+	if type(Weapons) ~= "table" or type(Pets) ~= "table" then
+		return nil, 0, 0
+	end
+
+	local Total, Priced, Unpriced = 0, 0, 0
+	local Aliases = Values.aliases or {}
+	for Prefix, Owned in { ["Item:"] = Weapons, ["Pets:"] = Pets } do
+		for Key, Count in Owned do
+			if type(Key) ~= "string" or type(Count) ~= "number" or not (Count > 0 and Count < math.huge) then
+				continue
+			end
+			local Id = Prefix .. Key
+			local Quote = Values.offers[Aliases[Id] or Id]
+			local Price = Quote and Quote.value
+			if Price ~= nil then
+				Total += Price * Count
+				Priced += Count
+			else
+				Unpriced += Count
+			end
+		end
+	end
+	return Total, Priced, Unpriced
+end
+
+local function GetInventoryLayouts(Inventory: GuiObject): { InventoryLayout }
+	local Layouts: { InventoryLayout } = {}
+	for _, Name in { "Medium", "Small" } do
+		local View = Inventory:FindFirstChild(Name)
+		local Container = View and View:FindFirstChild("Container")
+		local Page = if Name == "Small" and Container then Container:FindFirstChild("Contents") else Container
+		local Main = Page and Page:FindFirstChild("Main")
+		local Sidebar = Main and Main:FindFirstChild("Equipped")
+		if View and View:IsA("GuiObject") and Page and Page:IsA("GuiObject")
+			and Main and Main:IsA("GuiObject") and Sidebar and Sidebar:IsA("GuiObject") then
+			table.insert(Layouts, { View = View, Page = Page, Main = Main, Sidebar = Sidebar })
+		end
+	end
+	return Layouts
+end
+
+local function CreateValueScan(
+	Name: string,
+	DefaultHeading: string,
+	TextFont: Font,
+	ReadTotal: () -> (number?, number, number, number?)
+): (TextButton, Frame, () -> ())
+	local Button = Instance.new("TextButton")
+	Button.Name = Name
+	Button.Text = "Scan Value"
+	Button.FontFace = TextFont
+	Button.TextScaled = true
+	Button.TextColor3 = Color3.fromRGB(246, 246, 246)
+	Button.BackgroundColor3 = Color3.fromRGB(43, 43, 43)
+	Button.BorderColor3 = Color3.fromRGB(10, 10, 10)
+	Button.BorderSizePixel = 2
+	Button.ZIndex = 8
+	local ButtonTextLimit = Instance.new("UITextSizeConstraint")
+	ButtonTextLimit.MaxTextSize = 19
+	ButtonTextLimit.Parent = Button
+
+	local Readout = Instance.new("Frame")
+	Readout.Name = "InventoryValue"
+	Readout.AnchorPoint = Vector2.new(0, 1)
+	Readout.Position = UDim2.fromOffset(0, -6)
+	Readout.Size = UDim2.new(1, 0, 0, 44)
+	Readout.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	Readout.BorderColor3 = Color3.fromRGB(10, 10, 10)
+	Readout.BorderSizePixel = 2
+	Readout.ZIndex = 9
+	Readout.Visible = false
+	Readout.Parent = Button
+
+	local function AddLine(Name: string, Top: number, Height: number, Size: number, Color: Color3): TextLabel
+		local Line = Instance.new("TextLabel")
+		Line.Name = Name
+		Line.Position = UDim2.new(0, 4, 0, Top)
+		Line.Size = UDim2.new(1, -8, 0, Height)
+		Line.BackgroundTransparency = 1
+		Line.FontFace = TextFont
+		Line.TextColor3 = Color
+		Line.TextScaled = true
+		Line.ZIndex = 10
+		Line.Parent = Readout
+		local Limit = Instance.new("UITextSizeConstraint")
+		Limit.MaxTextSize = Size
+		Limit.Parent = Line
+		return Line
+	end
+
+	local Heading = AddLine("Heading", 2, 11, 13, Color3.fromRGB(195, 195, 195))
+	local TotalLabel = AddLine("Total", 13, 19, 21, Color3.fromRGB(126, 201, 248))
+	local Coverage = AddLine("Coverage", 33, 10, 12, Color3.fromRGB(195, 195, 195))
+	local function Close()
+		Readout.Visible = false
+		Button.Text = "Scan Value"
+	end
+	Button.Activated:Connect(function()
+		if Readout.Visible then
+			Close()
+			return
+		end
+		local Total, Priced, Unpriced, Pending = ReadTotal()
+		local Loading = Pending or 0
+		local NothingShown = Pending ~= nil and Priced + Unpriced + Loading == 0
+		Heading.Text = if Unpriced > 0 or Loading > 0 then "PRICED VALUE" else DefaultHeading
+		TotalLabel.Text = if Total == nil or (Loading > 0 and Priced + Unpriced == 0) then "Loading…"
+			elseif NothingShown then "—"
+			else FormatTotal(Total)
+		Coverage.Text = if Total == nil then "Try again shortly"
+			elseif NothingShown then "No items shown"
+			elseif Unpriced > 0 and Loading > 0 then FormatTotal(Unpriced) .. " unpriced · " .. FormatTotal(Loading) .. " loading"
+			elseif Loading > 0 then FormatTotal(Loading) .. " loading"
+			elseif Unpriced > 0 then FormatTotal(Unpriced) .. " unpriced"
+			else FormatTotal(Priced) .. " priced copies"
+		Readout.Visible = true
+		Button.Text = "Hide Value"
+	end)
+	return Button, Readout, Close
+end
+
+local function AddInventoryScan(
+	Layer: GuiObject,
+	Inventory: GuiObject,
+	Layout: InventoryLayout,
+	Profile: any,
+	Values: TradeValues,
+	TextFont: Font
+)
+	local Button, _, Close = CreateValueScan(Layout.View.Name .. "ValueScan", "INVENTORY VALUE", TextFont, function()
+		local Total, Priced, Unpriced = InventoryTotal(Profile, Values)
+		return Total, Priced, Unpriced, nil
+	end)
+	Button.AnchorPoint = Vector2.new(0.5, 1)
+
+	local function Align()
+		local At = Layout.Sidebar.AbsolutePosition - Layer.AbsolutePosition
+		local Size = Layout.Sidebar.AbsoluteSize
+		Button.Position = UDim2.fromOffset(At.X + Size.X / 2, At.Y + Size.Y - 10)
+		Button.Size = UDim2.fromOffset(math.max(1, Size.X - 20), 32)
+		Button.Visible = Inventory.Visible and Layout.View.Visible and Layout.Page.Visible and Layout.Sidebar.Visible
+		if not Button.Visible then
+			Close()
+		end
+	end
+	local Connections = {
+		Layout.Sidebar:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+		Layout.Sidebar:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
+		Layer:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+	}
+	for _, Node in { Inventory, Layout.View, Layout.Page, Layout.Sidebar } do
+		table.insert(Connections, Node:GetPropertyChangedSignal("Visible"):Connect(Align))
+	end
+	Button.Destroying:Connect(function()
+		for _, Connection in Connections do
+			Connection:Disconnect()
+		end
+	end)
+	Button.Parent = Layer
+	Align()
 end
 
 local VerdictColors = {
@@ -979,28 +1177,27 @@ local function InHoverGap(Position: Vector2, Card: GuiObject, Tip: GuiObject): b
 		and Position.X >= math.min(CardAt.X, TipAt.X) and Position.X <= math.max(CardEnd.X, TipEnd.X)
 end
 
-local function ShowTradeHover(
-	TradeGui: ScreenGui,
-	Inventory: GuiObject,
-	YourOffer: GuiObject,
-	TheirOffer: GuiObject,
+local function ShowItemQuotes(
+	Screen: ScreenGui,
+	LayerName: string,
+	Roots: { GuiObject },
+	VisibilitySources: { GuiObject },
+	GetLists: () -> { QuoteList },
 	TextFont: Font,
-	Names: CatalogIndex,
-	Images: CatalogIndex,
 	Values: TradeValues,
 	Icons: IconRegistry?
 )
 	local OfferQuotes, AsOfDay = Values.offers, Values.day
-	local Previous = TradeGui:FindFirstChild("TradeQuoteHover")
+	local Previous = Screen:FindFirstChild(LayerName)
 	if Previous then
 		Previous:Destroy()
 	end
 	local Layer = Instance.new("Frame")
-	Layer.Name = "TradeQuoteHover"
+	Layer.Name = LayerName
 	Layer.Size = UDim2.fromScale(1, 1)
 	Layer.BackgroundTransparency = 1
 	Layer.ZIndex = 100
-	Layer.Parent = TradeGui
+	Layer.Parent = Screen
 
 	local Tip = Instance.new("Frame")
 	Tip.Name = "QuoteDetails"
@@ -1010,6 +1207,7 @@ local function ShowTradeHover(
 	Tip.BorderColor3 = Color3.fromRGB(8, 8, 8)
 	Tip.BorderSizePixel = 2
 	Tip.ZIndex = 2
+	Tip.Active = true
 	Tip.Visible = false
 	Tip.Parent = Layer
 
@@ -1228,13 +1426,15 @@ local function ShowTradeHover(
 
 	local function HighlightPoint(Pointer: Vector2)
 		local Closest: QuoteDot? = nil
-		local Distance = 9
-		if PointInside(Pointer, Plot) then
+		local Distance = math.huge
+		local VerticalDistance = math.huge
+		if PointInside(Pointer, Trace) then
 			for _, Dot in Dots do
 				local Center = Dot.Marker.AbsolutePosition + Dot.Marker.AbsoluteSize / 2
-				local Offset = (Center - Pointer).Magnitude
-				if Offset < Distance then
-					Closest, Distance = Dot, Offset
+				local OffsetX = math.abs(Center.X - Pointer.X)
+				local OffsetY = math.abs(Center.Y - Pointer.Y)
+				if OffsetX < Distance or (OffsetX == Distance and OffsetY < VerticalDistance) then
+					Closest, Distance, VerticalDistance = Dot, OffsetX, OffsetY
 				end
 			end
 		end
@@ -1280,27 +1480,29 @@ local function ShowTradeHover(
 
 	local function IsVisible(Card: GuiObject): boolean
 		local Cursor: Instance? = Card
-		while Cursor and Cursor ~= TradeGui do
+		while Cursor and Cursor ~= Screen do
 			if Cursor:IsA("GuiObject") and not Cursor.Visible then
 				return false
 			end
 			Cursor = Cursor.Parent
 		end
-		return Cursor == TradeGui and TradeGui.Enabled
+		return Cursor == Screen and Screen.Enabled
 	end
 
 	local Hovered: GuiObject? = nil
+	local Pinned = false
 	local Generation = 0
 	local Following: RBXScriptConnection? = nil
 	local Input = game:GetService("UserInputService")
 	local GuiService = game:GetService("GuiService")
-	local function CursorPosition(): Vector2
+	local function CursorPosition(Position: Vector2?): Vector2
 		local Inset = GuiService:GetGuiInset()
-		return Input:GetMouseLocation() - Inset
+		return (Position or Input:GetMouseLocation()) - Inset
 	end
 	local function Hide()
 		Generation += 1
 		Hovered = nil
+		Pinned = false
 		Tip.Visible = false
 		PointHint.Visible = false
 		Highlighted = nil
@@ -1313,12 +1515,7 @@ local function ShowTradeHover(
 		end
 	end
 
-	local function CardId(Card: GuiObject): string?
-		local Label, Icon = GetCardFields(Card)
-		return ResolveItem(Label, Icon, GetChromaBadge(Card), Names, Images)
-	end
-
-	local function Start(Card: GuiObject, FromEye: boolean?)
+	local function Start(Card: GuiObject, Resolve: (GuiObject) -> string?, FromEye: boolean?)
 		if Tip.Visible and Hovered then
 			if FromEye then
 				if Hovered == Card then
@@ -1334,26 +1531,23 @@ local function ShowTradeHover(
 		end
 		Hide()
 		Hovered = Card
+		Pinned = FromEye == true
 		PlaceAgain = true
 		local Expected = Generation
 		task.delay(if FromEye then 0 else 0.45, function()
 			if Generation ~= Expected or not Layer.Parent or not IsVisible(Card) then
 				return
 			end
-			local ShownId = CardId(Card)
+			local ShownId = Resolve(Card)
 			Render(ShownId)
 			local LastInside = os.clock()
 			local function Position()
-				if not Layer.Parent or not IsVisible(Inventory) then
-					Hide()
-					return
-				end
-				if not IsVisible(Card) then
+				if not Layer.Parent or not IsVisible(Card) then
 					Hide()
 					return
 				end
 				local Cursor = CursorPosition()
-				local CurrentId = CardId(Card)
+				local CurrentId = Resolve(Card)
 				if CurrentId ~= ShownId then
 					ShownId = CurrentId
 					Render(CurrentId)
@@ -1361,7 +1555,7 @@ local function ShowTradeHover(
 				if PlaceAgain then
 					LastInside = os.clock()
 				end
-				if PlaceAgain or not PointInside(Cursor, Tip) then
+				if PlaceAgain or (not Pinned and not PointInside(Cursor, Tip)) then
 					local Bounds = Layer.AbsoluteSize
 					local Width = math.min(TipWidth, math.max(1, Bounds.X - 16))
 					local Height = math.min(TipHeight, math.max(1, Bounds.Y - 16))
@@ -1373,11 +1567,13 @@ local function ShowTradeHover(
 					Tip.Position = UDim2.fromOffset(X, math.clamp(Y, 8, math.max(8, Bounds.Y - Height - 8)))
 					PlaceAgain = false
 				end
-				if PointInside(Cursor, Card) or PointInside(Cursor, Tip) or InHoverGap(Cursor, Card, Tip) then
-					LastInside = os.clock()
-				elseif os.clock() - LastInside > 0.25 then
-					Hide()
-					return
+				if not Pinned then
+					if PointInside(Cursor, Card) or PointInside(Cursor, Tip) or InHoverGap(Cursor, Card, Tip) then
+						LastInside = os.clock()
+					elseif os.clock() - LastInside > 0.25 then
+						Hide()
+						return
+					end
 				end
 				HighlightPoint(Cursor)
 			end
@@ -1389,8 +1585,8 @@ local function ShowTradeHover(
 		end)
 	end
 
-	local function AddEye(Card: GuiObject): TextButton
-		local PreviousEye = Card:FindFirstChild("TradeQuoteEye")
+	local function AddEye(Host: GuiObject, InContainer: boolean?): TextButton
+		local PreviousEye = Host:FindFirstChild("TradeQuoteEye")
 		if PreviousEye then
 			PreviousEye:Destroy()
 		end
@@ -1398,7 +1594,7 @@ local function ShowTradeHover(
 		Button.Name = "TradeQuoteEye"
 		Button.Text = ""
 		Button.AnchorPoint = Vector2.new(1, 0)
-		Button.Position = UDim2.new(1, -5, 0, 5)
+		Button.Position = if InContainer then UDim2.new(1, -4, 0, 3) else UDim2.new(1, -5, 0, 5)
 		Button.Size = UDim2.fromOffset(22, 18)
 		Button.BackgroundColor3 = Color3.fromRGB(31, 31, 31)
 		Button.BackgroundTransparency = 0.18
@@ -1406,11 +1602,10 @@ local function ShowTradeHover(
 		Button.Active = true
 		Button.ZIndex = 6
 		SetButtonIcon(Button, AddIcon(Button, 14), Icons, "eye")
-		Button.Parent = Card
+		Button.Parent = Host
 		return Button
 	end
 
-	local AmountOffset = UDim2.fromOffset(2, 20)
 	local Watching: { [GuiObject]: CardWatch } = {}
 	local function UnbindCard(Watch: CardWatch)
 		for _, Connection in Watch.Connections do
@@ -1419,8 +1614,8 @@ local function ShowTradeHover(
 		if Watch.Eye then
 			Watch.Eye:Destroy()
 		end
-		local Amount, Original = Watch.Amount, Watch.OriginalAmountPosition
-		if Amount and Original and Amount.Position == Original + AmountOffset then
+		local Amount, Original, Offset = Watch.Amount, Watch.OriginalAmountPosition, Watch.AmountOffset
+		if Amount and Original and Offset and Amount.Position == Original + Offset then
 			Amount.Position = Original
 		end
 	end
@@ -1437,21 +1632,26 @@ local function ShowTradeHover(
 				return
 			end
 			local Seen: { [GuiObject]: boolean } = {}
-			local Lists = GetInventoryGrids(Inventory)
-			table.insert(Lists, YourOffer)
-			table.insert(Lists, TheirOffer)
-			for _, List in Lists do
-				local Offer = List == YourOffer or List == TheirOffer
-				for _, Card in List:GetChildren() do
+			for _, List in GetLists() do
+				for _, Card in List.Grid:GetChildren() do
 					if not Card:IsA("GuiObject") or not GetCardFields(Card) then
 						continue
 					end
 					Seen[Card] = true
+					local Watch = Watching[Card]
+					if Watch and Watch.Resolve ~= List.Resolve then
+						if Hovered == Card then
+							Hide()
+						end
+						UnbindCard(Watch)
+						Watching[Card] = nil
+					end
 					if not Watching[Card] then
-						if Offer then
-							Watching[Card] = { Connections = {
+						local Resolve = List.Resolve
+						if List.Offer then
+							Watching[Card] = { Resolve = Resolve, Connections = {
 								Card.MouseEnter:Connect(function()
-									Start(Card)
+									Start(Card, Resolve)
 								end),
 								Card.MouseLeave:Connect(function()
 									if Hovered == Card and not Tip.Visible then
@@ -1460,18 +1660,25 @@ local function ShowTradeHover(
 								end),
 							} }
 						else
-							local Eye = AddEye(Card)
+							local Host = if List.EyeInContainer then Card:FindFirstChild("Container") else Card
+							if not Host or not Host:IsA("GuiObject") then
+								continue
+							end
+							local Eye = AddEye(Host, List.EyeInContainer)
 							local _, _, Amount = GetCardFields(Card)
 							local Original = if Amount then Amount.Position else nil
+							local AmountOffset = UDim2.fromOffset(if List.EyeInContainer then 0 else 2, 20)
 							if Amount then
 								Amount.Position += AmountOffset
 							end
 							Watching[Card] = {
+								Resolve = Resolve,
 								Eye = Eye,
 								Amount = Amount,
 								OriginalAmountPosition = Original,
+								AmountOffset = AmountOffset,
 								Connections = { Eye.Activated:Connect(function()
-									Start(Card, true)
+									Start(Card, Resolve, true)
 								end) },
 							}
 						end
@@ -1489,11 +1696,29 @@ local function ShowTradeHover(
 			end
 		end)
 	end
-	for _, Root in { Inventory, YourOffer, TheirOffer } do
+	for _, Root in Roots do
 		table.insert(Connections, Root.DescendantAdded:Connect(Bind))
 		table.insert(Connections, Root.DescendantRemoving:Connect(Bind))
 	end
-	table.insert(Connections, TradeGui:GetPropertyChangedSignal("Enabled"):Connect(Hide))
+	for _, Source in VisibilitySources do
+		table.insert(Connections, Source:GetPropertyChangedSignal("Visible"):Connect(Bind))
+	end
+	table.insert(Connections, Layer:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		PlaceAgain = true
+	end))
+	table.insert(Connections, Input.InputBegan:Connect(function(Stroke)
+		if not Pinned or not Tip.Visible or not Hovered then
+			return
+		end
+		if Stroke.UserInputType ~= Enum.UserInputType.MouseButton1 and Stroke.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		local Pointer = CursorPosition(Vector2.new(Stroke.Position.X, Stroke.Position.Y))
+		if not PointInside(Pointer, Tip) and not PointInside(Pointer, Hovered) then
+			Hide()
+		end
+	end))
+	table.insert(Connections, Screen:GetPropertyChangedSignal("Enabled"):Connect(Hide))
 	Layer.Destroying:Connect(function()
 		Hide()
 		for _, Connection in Connections do
@@ -1504,6 +1729,189 @@ local function ShowTradeHover(
 		end
 	end)
 	Bind()
+end
+
+local function ShowInventoryValues(
+	Screen: ScreenGui,
+	Inventory: GuiObject,
+	WeaponId: (GuiObject) -> string?,
+	PetId: (GuiObject) -> string?,
+	TextFont: Font,
+	Profile: any,
+	Values: TradeValues,
+	Icons: IconRegistry?
+): boolean
+	local Layouts = GetInventoryLayouts(Inventory)
+	if #Layouts == 0 then
+		return false
+	end
+
+	local Previous = Screen:FindFirstChild("InventoryScanOverlay")
+	if Previous then
+		Previous:Destroy()
+	end
+	local ScanLayer = Instance.new("Frame")
+	ScanLayer.Name = "InventoryScanOverlay"
+	ScanLayer.Size = UDim2.fromScale(1, 1)
+	ScanLayer.BackgroundTransparency = 1
+	ScanLayer.ZIndex = 99
+	ScanLayer.Parent = Screen
+
+	local VisibilitySources: { GuiObject } = { Inventory }
+	for _, Layout in Layouts do
+		AddInventoryScan(ScanLayer, Inventory, Layout, Profile, Values, TextFont)
+		table.insert(VisibilitySources, Layout.View)
+		table.insert(VisibilitySources, Layout.Page)
+		for _, Name in { "Weapons", "Pets" } do
+			local Category = Layout.Sidebar:FindFirstChild(Name)
+			if Category and Category:IsA("GuiObject") then
+				table.insert(VisibilitySources, Category)
+			end
+		end
+	end
+
+	local function GetLists(): { QuoteList }
+		local Lists: { QuoteList } = {}
+		for _, Layout in Layouts do
+			if not Inventory.Visible or not Layout.View.Visible or not Layout.Page.Visible then
+				continue
+			end
+			local Grid = Layout.Main:FindFirstChild("ItemsList", true)
+			if not Grid or not Grid:IsA("GuiObject") then
+				continue
+			end
+			local Weapons = Layout.Sidebar:FindFirstChild("Weapons")
+			local Pets = Layout.Sidebar:FindFirstChild("Pets")
+			if Weapons and Weapons:IsA("GuiObject") and Weapons.Visible then
+				table.insert(Lists, { Grid = Grid, Resolve = WeaponId, EyeInContainer = true })
+			elseif Pets and Pets:IsA("GuiObject") and Pets.Visible then
+				table.insert(Lists, { Grid = Grid, Resolve = PetId, EyeInContainer = true })
+			end
+		end
+		return Lists
+	end
+
+	ShowItemQuotes(Screen, "InventoryQuoteHover", { Inventory }, VisibilitySources, GetLists, TextFont, Values, Icons)
+	return true
+end
+
+local function ProfileInventoryTotal(
+	Main: GuiObject,
+	WeaponId: (GuiObject) -> string?,
+	PetId: (GuiObject) -> string?,
+	Quotes: OfferQuotes
+): (number, number, number, number)
+	local Total, Priced, Unpriced, Pending = 0, 0, 0, 0
+	for _, Shelf in {
+		{ Name = "Weapons", Pages = { "Current", "Classic", "Holiday" }, Resolve = WeaponId },
+		{ Name = "Pets", Pages = { "Current" }, Resolve = PetId },
+	} do
+		local Category = Main:FindFirstChild(Shelf.Name)
+		local Items = Category and Category:FindFirstChild("Items")
+		local Container = Items and Items:FindFirstChild("Container")
+		for _, Name in Shelf.Pages do
+			local Scroll = Container and Container:FindFirstChild(Name)
+			if not Scroll or not Scroll:IsA("ScrollingFrame") then
+				Pending += 1
+				continue
+			end
+			for _, Card in Scroll:GetDescendants() do
+				if not Card:IsA("GuiObject") or not Card.Visible then
+					continue
+				end
+				local Label, _, Amount = GetCardFields(Card)
+				if not Label or not Label.Visible then
+					continue
+				end
+				local Text = Label.Text:lower()
+				if Text == "default knife" or Text == "default gun" then
+					continue
+				end
+				local Count = ReadQuantity(Amount)
+				if Text == "" or Text:match("^loading%.") or not Count then
+					Pending += 1
+					continue
+				end
+				local Id = Shelf.Resolve(Card)
+				local Quote = Id and Quotes[Id]
+				local Price = Quote and Quote.value
+				if Price ~= nil then
+					Total += Price * Count
+					Priced += Count
+				else
+					Unpriced += Count
+				end
+			end
+		end
+	end
+	return Total, Priced, Unpriced, Pending
+end
+
+local function ShowProfileScan(
+	Screen: ScreenGui,
+	View: GuiObject,
+	WeaponId: (GuiObject) -> string?,
+	PetId: (GuiObject) -> string?,
+	Quotes: OfferQuotes,
+	TextFont: Font
+): boolean
+	local Main = View:FindFirstChild("Main")
+	if not Main or not Main:IsA("GuiObject") then
+		return false
+	end
+	local Previous = Screen:FindFirstChild("ProfileScanOverlay")
+	if Previous then
+		Previous:Destroy()
+	end
+	local Layer = Instance.new("Frame")
+	Layer.Name = "ProfileScanOverlay"
+	Layer.Size = UDim2.fromScale(1, 1)
+	Layer.BackgroundTransparency = 1
+	Layer.ZIndex = 99
+	Layer.Parent = Screen
+
+	local Button, Readout, Close = CreateValueScan("ProfileValueScan", "LISTED VALUE", TextFont, function()
+		return ProfileInventoryTotal(Main, WeaponId, PetId, Quotes)
+	end)
+	Button.AnchorPoint = Vector2.new(1, 0)
+	Readout.AnchorPoint = Vector2.new(1, 0)
+	Readout.Position = UDim2.new(1, 0, 1, 6)
+	Readout.Size = UDim2.new(0, 148, 0, 44)
+	Button.Parent = Layer
+
+	local function Align()
+		local Position = Main.AbsolutePosition - Layer.AbsolutePosition
+		local Size = Main.AbsoluteSize
+		Button.Position = UDim2.fromOffset(Position.X + Size.X - 10, Position.Y + 8)
+		Button.Size = UDim2.fromOffset(math.min(118, math.max(1, Size.X * 0.26)), 26)
+		Button.Visible = View.Visible and Main.Visible
+		if not Button.Visible then
+			Close()
+		end
+	end
+	local Connections = {
+		Main:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+		Main:GetPropertyChangedSignal("AbsoluteSize"):Connect(Align),
+		Main:GetPropertyChangedSignal("Visible"):Connect(Align),
+		Layer:GetPropertyChangedSignal("AbsolutePosition"):Connect(Align),
+		View:GetPropertyChangedSignal("Visible"):Connect(Align),
+		Screen:GetPropertyChangedSignal("Enabled"):Connect(Close),
+	}
+	for _, Name in { "Weapons", "Pets" } do
+		local Category = Main:FindFirstChild(Name)
+		local Header = Category and Category:FindFirstChild("Title")
+		local Username = Header and Header:FindFirstChild("Username")
+		if Username and Username:IsA("TextLabel") then
+			table.insert(Connections, Username:GetPropertyChangedSignal("Text"):Connect(Close))
+		end
+	end
+	Layer.Destroying:Connect(function()
+		for _, Connection in Connections do
+			Connection:Disconnect()
+		end
+	end)
+	Align()
+	return true
 end
 
 local function WaitForChild(Parent: Instance, Name: string): Instance
@@ -1610,7 +2018,33 @@ local function ApplyTradeUI(Values: TradeValues)
 	local InventoryChanged = if Changed and Changed:IsA("RemoteEvent") then Changed else nil
 	local Icons = LoadIcons()
 	ShowOfferValues(Actions, Accept, YourOffer, TheirOffer, TextFont, Names, Images, Values.offers)
-	ShowTradeHover(TradeGui, Inventory, YourOffer, TheirOffer, TextFont, Names, Images, Values, Icons)
+	local function TradeCardId(Card: GuiObject): string?
+		local Label, Icon = GetCardFields(Card)
+		return ResolveItem(Label, Icon, GetChromaBadge(Card), Names, Images)
+	end
+	local function GetTradeLists(): { QuoteList }
+		local Lists: { QuoteList } = {
+			{ Grid = YourOffer, Resolve = TradeCardId, Offer = true },
+			{ Grid = TheirOffer, Resolve = TradeCardId, Offer = true },
+		}
+		for _, Grid in GetInventoryGrids(Inventory) do
+			table.insert(Lists, { Grid = Grid, Resolve = TradeCardId })
+		end
+		return Lists
+	end
+	ShowItemQuotes(TradeGui, "TradeQuoteHover", { Inventory, YourOffer, TheirOffer }, {}, GetTradeLists, TextFont, Values, Icons)
+
+	local InventoryScan = false
+	local ProfileScan = false
+	local WeaponId = BuildItemResolver(Sync, Aliases, "Item")
+	local PetId = BuildItemResolver(Sync, Aliases, "Pets")
+	if CrossPlatform and CrossPlatform:IsA("ScreenGui") and ResponsiveInventory and ResponsiveInventory:IsA("GuiObject") then
+		InventoryScan = ShowInventoryValues(CrossPlatform, ResponsiveInventory, WeaponId, PetId, TextFont, Profile, Values, Icons)
+	end
+	local ViewProfile = GameGui and GameGui:FindFirstChild("ViewProfile")
+	if MainGui and MainGui:IsA("ScreenGui") and ViewProfile and ViewProfile:IsA("GuiObject") then
+		ProfileScan = ShowProfileScan(MainGui, ViewProfile, WeaponId, PetId, Values.offers, TextFont)
+	end
 
 	ReplaceInventoryFilter(Search, function()
 		return FilterTradeInventory(
@@ -1625,6 +2059,8 @@ local function ApplyTradeUI(Values: TradeValues)
 		cooldownBanner = WaitLabel.Visible,
 		offerValueComparison = Actions:FindFirstChild("TradeOfferValues") ~= nil,
 		quoteHover = TradeGui:FindFirstChild("TradeQuoteHover") ~= nil,
+		inventoryScan = InventoryScan,
+		profileScan = ProfileScan,
 		searchPersistence = true,
 		hideExhaustedItems = true,
 	}
