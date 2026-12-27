@@ -1,12 +1,12 @@
 {
   "source": "https://supremevalues.com/",
-  "scraped_at": "2026-12-25T18:30:29.952676+00:00",
+  "scraped_at": "2026-12-27T10:13:35.374750+00:00",
   "complete": true,
   "categories": {
     "sets": {
       "source_url": "https://supremevalues.com/mm2/sets",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 117,
       "items": [
         {
@@ -991,6 +991,356 @@
           ]
         },
         {
+          "id": "sets:Chroma_Bauble_Set",
+          "name": "Chroma Bauble Set",
+          "value": 32875,
+          "demand": 7,
+          "rarity": 6,
+          "stability": "Stable",
+          "last_change": "+1,000",
+          "pct_change": "+3.1%",
+          "contains": [
+            {
+              "id": "chromas:CBaub",
+              "name": "Chroma Bauble",
+              "category": "chromas",
+              "value": 31000
+            },
+            {
+              "id": "chromas:COR",
+              "name": "Chroma Ornament",
+              "category": "chromas",
+              "value": 1875
+            }
+          ],
+          "aliases": "CBauble Set, CBaub Set",
+          "flippability": "Rarely Flippable",
+          "chance_of_rising": 10,
+          "value_history": [
+            {
+              "timestamp": "2025-12-18T23:15:08",
+              "value": 46000
+            },
+            {
+              "timestamp": "2025-12-19T20:16:10",
+              "value": 48000
+            },
+            {
+              "timestamp": "2025-12-21T19:29:42",
+              "value": 50000
+            },
+            {
+              "timestamp": "2025-12-24T00:18:58",
+              "value": 47000,
+              "corrected": true
+            },
+            {
+              "timestamp": "2025-12-26T02:53:08",
+              "value": 44000,
+              "corrected": true
+            },
+            {
+              "timestamp": "2025-12-28T23:35:38",
+              "value": 43750
+            },
+            {
+              "timestamp": "2025-12-29T21:14:11",
+              "value": 45500
+            },
+            {
+              "timestamp": "2026-01-01T01:27:31",
+              "value": 47250
+            },
+            {
+              "timestamp": "2026-01-04T00:06:44",
+              "value": 48500
+            },
+            {
+              "timestamp": "2026-01-06T00:03:49",
+              "value": 49000
+            },
+            {
+              "timestamp": "2026-01-08T22:27:37",
+              "value": 50500
+            },
+            {
+              "timestamp": "2026-01-11T21:29:20",
+              "value": 52200
+            },
+            {
+              "timestamp": "2026-01-14T21:32:31",
+              "value": 53500,
+              "corrected": true
+            },
+            {
+              "timestamp": "2026-01-16T20:48:44",
+              "value": 54000,
+              "corrected": true
+            },
+            {
+              "timestamp": "2026-01-18T20:38:30",
+              "value": 54200,
+              "corrected": true
+            },
+            {
+              "timestamp": "2026-01-28T23:35:16",
+              "value": 56200
+            },
+            {
+              "timestamp": "2026-01-31T01:55:38",
+              "value": 59200
+            },
+            {
+              "timestamp": "2026-02-01T23:58:15",
+              "value": 61200
+            },
+            {
+              "timestamp": "2026-02-15T00:24:07",
+              "value": 60200
+            },
+            {
+              "timestamp": "2026-02-15T18:32:22",
+              "value": 59200
+            },
+            {
+              "timestamp": "2026-02-19T18:10:46",
+              "value": 58200
+            },
+            {
+              "timestamp": "2026-02-21T18:16:17",
+              "value": 57200
+            },
+            {
+              "timestamp": "2026-02-23T20:36:46",
+              "value": 55200
+            },
+            {
+              "timestamp": "2026-02-25T22:02:13",
+              "value": 54200
+            },
+            {
+              "timestamp": "2026-02-27T23:17:43",
+              "value": 53200
+            },
+            {
+              "timestamp": "2026-03-04T23:05:26",
+              "value": 51700
+            },
+            {
+              "timestamp": "2026-03-09T23:43:04",
+              "value": 51600
+            },
+            {
+              "timestamp": "2026-03-11T23:26:40",
+              "value": 51500
+            },
+            {
+              "timestamp": "2026-03-14T23:10:20",
+              "value": 51400
+            },
+            {
+              "timestamp": "2026-03-16T21:00:43",
+              "value": 51300
+            },
+            {
+              "timestamp": "2026-03-19T19:40:12",
+              "value": 51200
+            },
+            {
+              "timestamp": "2026-03-21T17:20:16",
+              "value": 51100
+            },
+            {
+              "timestamp": "2026-03-24T20:40:18",
+              "value": 51000
+            },
+            {
+              "timestamp": "2026-03-26T19:50:12",
+              "value": 50900
+            },
+            {
+              "timestamp": "2026-03-30T00:50:40",
+              "value": 50800
+            },
+            {
+              "timestamp": "2026-04-11T22:36:06",
+              "value": 50300
+            },
+            {
+              "timestamp": "2026-04-13T22:25:41",
+              "value": 49300
+            },
+            {
+              "timestamp": "2026-04-16T19:05:05",
+              "value": 47250
+            },
+            {
+              "timestamp": "2026-04-18T20:56:43",
+              "value": 46200
+            },
+            {
+              "timestamp": "2026-04-21T22:41:18",
+              "value": 45150
+            },
+            {
+              "timestamp": "2026-04-23T21:53:11",
+              "value": 43100
+            },
+            {
+              "timestamp": "2026-04-26T22:30:48",
+              "value": 42050
+            },
+            {
+              "timestamp": "2026-04-28T21:20:17",
+              "value": 42000
+            },
+            {
+              "timestamp": "2026-05-01T21:20:36",
+              "value": 40950
+            },
+            {
+              "timestamp": "2026-05-03T19:48:34",
+              "value": 40900
+            },
+            {
+              "timestamp": "2026-05-06T22:45:38",
+              "value": 40850
+            },
+            {
+              "timestamp": "2026-05-08T23:00:18",
+              "value": 40800
+            },
+            {
+              "timestamp": "2026-05-11T23:33:21",
+              "value": 40750
+            },
+            {
+              "timestamp": "2026-05-21T23:27:29",
+              "value": 40700
+            },
+            {
+              "timestamp": "2026-05-24T00:49:04",
+              "value": 40650
+            },
+            {
+              "timestamp": "2026-05-25T18:25:47",
+              "value": 40600
+            },
+            {
+              "timestamp": "2026-05-27T18:23:28",
+              "value": 40550
+            },
+            {
+              "timestamp": "2026-05-30T19:18:54",
+              "value": 40500
+            },
+            {
+              "timestamp": "2026-06-03T00:04:54",
+              "value": 40450
+            },
+            {
+              "timestamp": "2026-06-06T00:50:22",
+              "value": 40400
+            },
+            {
+              "timestamp": "2026-06-07T21:00:14",
+              "value": 40300
+            },
+            {
+              "timestamp": "2026-06-10T00:02:01",
+              "value": 40200
+            },
+            {
+              "timestamp": "2026-06-12T21:18:43",
+              "value": 40100
+            },
+            {
+              "timestamp": "2026-06-14T18:45:51",
+              "value": 40000
+            },
+            {
+              "timestamp": "2026-06-17T15:51:24",
+              "value": 39900
+            },
+            {
+              "timestamp": "2026-06-19T16:03:02",
+              "value": 39800
+            },
+            {
+              "timestamp": "2026-06-29T17:57:40",
+              "value": 38800
+            },
+            {
+              "timestamp": "2026-07-03T15:51:55",
+              "value": 37800
+            },
+            {
+              "timestamp": "2026-07-05T14:51:20",
+              "value": 36800
+            },
+            {
+              "timestamp": "2026-07-07T17:03:39",
+              "value": 35800
+            },
+            {
+              "timestamp": "2026-09-07T12:59:55",
+              "value": 35825
+            },
+            {
+              "timestamp": "2026-09-26T13:29:51",
+              "value": 34825
+            },
+            {
+              "timestamp": "2026-09-28T19:43:16",
+              "value": 33825
+            },
+            {
+              "timestamp": "2026-09-30T16:22:30",
+              "value": 32825
+            },
+            {
+              "timestamp": "2026-10-02T12:48:03",
+              "value": 31825
+            },
+            {
+              "timestamp": "2026-10-05T12:47:54",
+              "value": 30825
+            },
+            {
+              "timestamp": "2026-11-23T20:15:29",
+              "value": 31825
+            },
+            {
+              "timestamp": "2026-11-25T20:36:51",
+              "value": 32825
+            },
+            {
+              "timestamp": "2026-11-27T16:49:43",
+              "value": 33825
+            },
+            {
+              "timestamp": "2026-11-29T15:10:42",
+              "value": 34850
+            },
+            {
+              "timestamp": "2026-12-01T16:11:13",
+              "value": 34875
+            },
+            {
+              "timestamp": "2026-12-09T20:08:22",
+              "value": 33875
+            },
+            {
+              "timestamp": "2026-12-11T14:08:06",
+              "value": 32875
+            },
+            {
+              "timestamp": "2026-12-13T13:00:03",
+              "value": 31875
+            }
+          ]
+        },
+        {
           "id": "sets:Chroma_Alien_Set",
           "name": "Chroma Alien Set",
           "value": 32000,
@@ -1527,356 +1877,6 @@
           ]
         },
         {
-          "id": "sets:Chroma_Bauble_Set",
-          "name": "Chroma Bauble Set",
-          "value": 31875,
-          "demand": 7,
-          "rarity": 6,
-          "stability": "Stable",
-          "last_change": "-1,000",
-          "pct_change": "-3.0%",
-          "contains": [
-            {
-              "id": "chromas:CBaub",
-              "name": "Chroma Bauble",
-              "category": "chromas",
-              "value": 30000
-            },
-            {
-              "id": "chromas:COR",
-              "name": "Chroma Ornament",
-              "category": "chromas",
-              "value": 1875
-            }
-          ],
-          "aliases": "CBauble Set, CBaub Set",
-          "flippability": "Rarely Flippable",
-          "chance_of_rising": 10,
-          "value_history": [
-            {
-              "timestamp": "2025-12-18T23:15:08",
-              "value": 46000
-            },
-            {
-              "timestamp": "2025-12-19T20:16:10",
-              "value": 48000
-            },
-            {
-              "timestamp": "2025-12-21T19:29:42",
-              "value": 50000
-            },
-            {
-              "timestamp": "2025-12-24T00:18:58",
-              "value": 47000,
-              "corrected": true
-            },
-            {
-              "timestamp": "2025-12-26T02:53:08",
-              "value": 44000,
-              "corrected": true
-            },
-            {
-              "timestamp": "2025-12-28T23:35:38",
-              "value": 43750
-            },
-            {
-              "timestamp": "2025-12-29T21:14:11",
-              "value": 45500
-            },
-            {
-              "timestamp": "2026-01-01T01:27:31",
-              "value": 47250
-            },
-            {
-              "timestamp": "2026-01-04T00:06:44",
-              "value": 48500
-            },
-            {
-              "timestamp": "2026-01-06T00:03:49",
-              "value": 49000
-            },
-            {
-              "timestamp": "2026-01-08T22:27:37",
-              "value": 50500
-            },
-            {
-              "timestamp": "2026-01-11T21:29:20",
-              "value": 52200
-            },
-            {
-              "timestamp": "2026-01-14T21:32:31",
-              "value": 53500,
-              "corrected": true
-            },
-            {
-              "timestamp": "2026-01-16T20:48:44",
-              "value": 54000,
-              "corrected": true
-            },
-            {
-              "timestamp": "2026-01-18T20:38:30",
-              "value": 54200,
-              "corrected": true
-            },
-            {
-              "timestamp": "2026-01-28T23:35:16",
-              "value": 56200
-            },
-            {
-              "timestamp": "2026-01-31T01:55:38",
-              "value": 59200
-            },
-            {
-              "timestamp": "2026-02-01T23:58:15",
-              "value": 61200
-            },
-            {
-              "timestamp": "2026-02-15T00:24:07",
-              "value": 60200
-            },
-            {
-              "timestamp": "2026-02-15T18:32:22",
-              "value": 59200
-            },
-            {
-              "timestamp": "2026-02-19T18:10:46",
-              "value": 58200
-            },
-            {
-              "timestamp": "2026-02-21T18:16:17",
-              "value": 57200
-            },
-            {
-              "timestamp": "2026-02-23T20:36:46",
-              "value": 55200
-            },
-            {
-              "timestamp": "2026-02-25T22:02:13",
-              "value": 54200
-            },
-            {
-              "timestamp": "2026-02-27T23:17:43",
-              "value": 53200
-            },
-            {
-              "timestamp": "2026-03-04T23:05:26",
-              "value": 51700
-            },
-            {
-              "timestamp": "2026-03-09T23:43:04",
-              "value": 51600
-            },
-            {
-              "timestamp": "2026-03-11T23:26:40",
-              "value": 51500
-            },
-            {
-              "timestamp": "2026-03-14T23:10:20",
-              "value": 51400
-            },
-            {
-              "timestamp": "2026-03-16T21:00:43",
-              "value": 51300
-            },
-            {
-              "timestamp": "2026-03-19T19:40:12",
-              "value": 51200
-            },
-            {
-              "timestamp": "2026-03-21T17:20:16",
-              "value": 51100
-            },
-            {
-              "timestamp": "2026-03-24T20:40:18",
-              "value": 51000
-            },
-            {
-              "timestamp": "2026-03-26T19:50:12",
-              "value": 50900
-            },
-            {
-              "timestamp": "2026-03-30T00:50:40",
-              "value": 50800
-            },
-            {
-              "timestamp": "2026-04-11T22:36:06",
-              "value": 50300
-            },
-            {
-              "timestamp": "2026-04-13T22:25:41",
-              "value": 49300
-            },
-            {
-              "timestamp": "2026-04-16T19:05:05",
-              "value": 47250
-            },
-            {
-              "timestamp": "2026-04-18T20:56:43",
-              "value": 46200
-            },
-            {
-              "timestamp": "2026-04-21T22:41:18",
-              "value": 45150
-            },
-            {
-              "timestamp": "2026-04-23T21:53:11",
-              "value": 43100
-            },
-            {
-              "timestamp": "2026-04-26T22:30:48",
-              "value": 42050
-            },
-            {
-              "timestamp": "2026-04-28T21:20:17",
-              "value": 42000
-            },
-            {
-              "timestamp": "2026-05-01T21:20:36",
-              "value": 40950
-            },
-            {
-              "timestamp": "2026-05-03T19:48:34",
-              "value": 40900
-            },
-            {
-              "timestamp": "2026-05-06T22:45:38",
-              "value": 40850
-            },
-            {
-              "timestamp": "2026-05-08T23:00:18",
-              "value": 40800
-            },
-            {
-              "timestamp": "2026-05-11T23:33:21",
-              "value": 40750
-            },
-            {
-              "timestamp": "2026-05-21T23:27:29",
-              "value": 40700
-            },
-            {
-              "timestamp": "2026-05-24T00:49:04",
-              "value": 40650
-            },
-            {
-              "timestamp": "2026-05-25T18:25:47",
-              "value": 40600
-            },
-            {
-              "timestamp": "2026-05-27T18:23:28",
-              "value": 40550
-            },
-            {
-              "timestamp": "2026-05-30T19:18:54",
-              "value": 40500
-            },
-            {
-              "timestamp": "2026-06-03T00:04:54",
-              "value": 40450
-            },
-            {
-              "timestamp": "2026-06-06T00:50:22",
-              "value": 40400
-            },
-            {
-              "timestamp": "2026-06-07T21:00:14",
-              "value": 40300
-            },
-            {
-              "timestamp": "2026-06-10T00:02:01",
-              "value": 40200
-            },
-            {
-              "timestamp": "2026-06-12T21:18:43",
-              "value": 40100
-            },
-            {
-              "timestamp": "2026-06-14T18:45:51",
-              "value": 40000
-            },
-            {
-              "timestamp": "2026-06-17T15:51:24",
-              "value": 39900
-            },
-            {
-              "timestamp": "2026-06-19T16:03:02",
-              "value": 39800
-            },
-            {
-              "timestamp": "2026-06-29T17:57:40",
-              "value": 38800
-            },
-            {
-              "timestamp": "2026-07-03T15:51:55",
-              "value": 37800
-            },
-            {
-              "timestamp": "2026-07-05T14:51:20",
-              "value": 36800
-            },
-            {
-              "timestamp": "2026-07-07T17:03:39",
-              "value": 35800
-            },
-            {
-              "timestamp": "2026-09-07T12:59:55",
-              "value": 35825
-            },
-            {
-              "timestamp": "2026-09-26T13:29:51",
-              "value": 34825
-            },
-            {
-              "timestamp": "2026-09-28T19:43:16",
-              "value": 33825
-            },
-            {
-              "timestamp": "2026-09-30T16:22:30",
-              "value": 32825
-            },
-            {
-              "timestamp": "2026-10-02T12:48:03",
-              "value": 31825
-            },
-            {
-              "timestamp": "2026-10-05T12:47:54",
-              "value": 30825
-            },
-            {
-              "timestamp": "2026-11-23T20:15:29",
-              "value": 31825
-            },
-            {
-              "timestamp": "2026-11-25T20:36:51",
-              "value": 32825
-            },
-            {
-              "timestamp": "2026-11-27T16:49:43",
-              "value": 33825
-            },
-            {
-              "timestamp": "2026-11-29T15:10:42",
-              "value": 34850
-            },
-            {
-              "timestamp": "2026-12-01T16:11:13",
-              "value": 34875
-            },
-            {
-              "timestamp": "2026-12-09T20:08:22",
-              "value": 33875
-            },
-            {
-              "timestamp": "2026-12-11T14:08:06",
-              "value": 32875
-            },
-            {
-              "timestamp": "2026-12-13T13:00:03",
-              "value": 31875
-            }
-          ]
-        },
-        {
           "id": "sets:Chroma_Sun_Set",
           "name": "Chroma Sun Set",
           "value": 15400,
@@ -2389,24 +2389,24 @@
         {
           "id": "sets:Full_Chroma_Ember_Set",
           "name": "Full C. Ember Set",
-          "value": 13050,
+          "value": 13550,
           "demand": 6,
           "rarity": 5,
           "stability": "Stable",
           "last_change": "+500",
-          "pct_change": "+4.0%",
+          "pct_change": "+3.8%",
           "contains": [
             {
               "id": "chromas:CEmberbow",
               "name": "Chroma Emberbow",
               "category": "chromas",
-              "value": 5000
+              "value": 5250
             },
             {
               "id": "chromas:CEmberscythe",
               "name": "Chroma Emberscythe",
               "category": "chromas",
-              "value": 6750
+              "value": 7000
             },
             {
               "id": "chromas:CEmbersickle",
@@ -2569,24 +2569,24 @@
         {
           "id": "sets:Chroma_Emberscythe_Set",
           "name": "C. Emberscythe Set",
-          "value": 11750,
+          "value": 12250,
           "demand": 6,
           "rarity": 5,
           "stability": "Stable",
           "last_change": "+500",
-          "pct_change": "+4.4%",
+          "pct_change": "+4.3%",
           "contains": [
             {
               "id": "chromas:CEmberscythe",
               "name": "Chroma Emberscythe",
               "category": "chromas",
-              "value": 6750
+              "value": 7000
             },
             {
               "id": "chromas:CEmberbow",
               "name": "Chroma Emberbow",
               "category": "chromas",
-              "value": 5000
+              "value": 5250
             }
           ],
           "flippability": "Flippable",
@@ -3330,12 +3330,12 @@
         {
           "id": "sets:Chroma_Embersickle_Set",
           "name": "C. Embersickle Set",
-          "value": 6300,
+          "value": 6550,
           "demand": 6,
           "rarity": 5,
           "stability": "Stable",
           "last_change": "+250",
-          "pct_change": "+4.1%",
+          "pct_change": "+4.0%",
           "contains": [
             {
               "id": "chromas:CEmbersickle",
@@ -3347,7 +3347,7 @@
               "id": "chromas:CEmberbow",
               "name": "Chroma Emberbow",
               "category": "chromas",
-              "value": 5000
+              "value": 5250
             }
           ],
           "flippability": "Flippable",
@@ -3762,34 +3762,6 @@
           ]
         },
         {
-          "id": "sets:Chroma_Icing_Set",
-          "name": "Chroma Icing Set",
-          "value": 2800,
-          "ranged_value": "2,800 - 3,000",
-          "demand": 5,
-          "rarity": 5,
-          "stability": "Doing Well",
-          "last_change": "-200",
-          "pct_change": "-6.7%",
-          "contains": [
-            {
-              "id": "chromas:CFrosting",
-              "name": "Chroma Frosting",
-              "category": "chromas",
-              "value": 1400,
-              "ranged_value": "1,400 - 1,500"
-            },
-            {
-              "id": "chromas:CIcing",
-              "name": "Chroma Icing",
-              "category": "chromas",
-              "value": 1400,
-              "ranged_value": "1,400 - 1,500"
-            }
-          ],
-          "value_corrected": true
-        },
-        {
           "id": "sets:Chroma_Mortal_Set",
           "name": "Chroma Mortal Set",
           "value": 2525,
@@ -3890,6 +3862,34 @@
               "value": 2425
             }
           ]
+        },
+        {
+          "id": "sets:Chroma_Icing_Set",
+          "name": "Chroma Icing Set",
+          "value": 2200,
+          "ranged_value": "2,200 - 2,400",
+          "demand": 5,
+          "rarity": 5,
+          "stability": "Doing Well",
+          "last_change": "-400",
+          "pct_change": "-15.4%",
+          "contains": [
+            {
+              "id": "chromas:CFrosting",
+              "name": "Chroma Frosting",
+              "category": "chromas",
+              "value": 1100,
+              "ranged_value": "1,100 - 1,200"
+            },
+            {
+              "id": "chromas:CIcing",
+              "name": "Chroma Icing",
+              "category": "chromas",
+              "value": 1100,
+              "ranged_value": "1,100 - 1,200"
+            }
+          ],
+          "value_corrected": true
         },
         {
           "id": "sets:Chroma_Beach_Set",
@@ -5344,18 +5344,18 @@
         {
           "id": "sets:Travelers_Set",
           "name": "Traveler's Set",
-          "value": 11050,
+          "value": 10950,
           "demand": 5,
           "rarity": 5,
           "stability": "Stable",
-          "last_change": "+50",
-          "pct_change": "+0.5%",
+          "last_change": "-100",
+          "pct_change": "-0.9%",
           "contains": [
             {
               "id": "ancients:Travelers_Axe",
               "name": "Traveler's Axe",
               "category": "ancients",
-              "value": 6750
+              "value": 6650
             },
             {
               "id": "godlies:Travelers_Gun",
@@ -6574,10 +6574,11 @@
         {
           "id": "sets:Ever_Set",
           "name": "Ever Set",
-          "value": 6700,
+          "value": 6600,
+          "ranged_value": "6,500 - 6,600",
           "demand": 5,
           "rarity": 4,
-          "stability": "Stable",
+          "stability": "Receding",
           "last_change": "-100",
           "pct_change": "-1.5%",
           "contains": [
@@ -6585,13 +6586,15 @@
               "id": "godlies:Evergreen",
               "name": "Evergreen",
               "category": "godlies",
-              "value": 3050
+              "value": 3000,
+              "ranged_value": "2,950 - 3,000"
             },
             {
               "id": "godlies:Evergun",
               "name": "Evergun",
               "category": "godlies",
-              "value": 3650
+              "value": 3600,
+              "ranged_value": "3,550 - 3,600"
             }
           ],
           "flippability": "Rarely Flippable",
@@ -12244,27 +12247,24 @@
         {
           "id": "sets:Full_Ember_Set",
           "name": "Full Ember Set",
-          "value": 1270,
-          "ranged_value": "1,270 - 1,320",
+          "value": 1320,
           "demand": 5,
           "rarity": 3,
-          "stability": "Doing Well",
+          "stability": "Stable",
           "last_change": "+50",
-          "pct_change": "+4.1%",
+          "pct_change": "+3.9%",
           "contains": [
             {
               "id": "ancients:Emberbow",
               "name": "Emberbow",
               "category": "ancients",
-              "value": 575,
-              "ranged_value": "575 - 600"
+              "value": 600
             },
             {
               "id": "ancients:Emberscythe",
               "name": "Emberscythe",
               "category": "ancients",
-              "value": 575,
-              "ranged_value": "575 - 600"
+              "value": 600
             },
             {
               "id": "godlies:Embersickle",
@@ -12373,27 +12373,24 @@
         {
           "id": "sets:Emberscythe_Set",
           "name": "Emberscythe Set",
-          "value": 1150,
-          "ranged_value": "1,150 - 1,200",
+          "value": 1200,
           "demand": 5,
           "rarity": 3,
-          "stability": "Doing Well",
+          "stability": "Stable",
           "last_change": "+50",
-          "pct_change": "+4.5%",
+          "pct_change": "+4.3%",
           "contains": [
             {
               "id": "ancients:Emberbow",
               "name": "Emberbow",
               "category": "ancients",
-              "value": 575,
-              "ranged_value": "575 - 600"
+              "value": 600
             },
             {
               "id": "ancients:Emberscythe",
               "name": "Emberscythe",
               "category": "ancients",
-              "value": 575,
-              "ranged_value": "575 - 600"
+              "value": 600
             }
           ],
           "flippability": "Rarely Flippable",
@@ -14994,13 +14991,12 @@
         {
           "id": "sets:Embersickle_Set",
           "name": "Embersickle Set",
-          "value": 695,
-          "ranged_value": "695 - 720",
+          "value": 720,
           "demand": 5,
           "rarity": 3,
-          "stability": "Doing Well",
+          "stability": "Stable",
           "last_change": "+25",
-          "pct_change": "+3.7%",
+          "pct_change": "+3.6%",
           "contains": [
             {
               "id": "godlies:Embersickle",
@@ -15012,8 +15008,7 @@
               "id": "ancients:Emberbow",
               "name": "Emberbow",
               "category": "ancients",
-              "value": 575,
-              "ranged_value": "575 - 600"
+              "value": 600
             }
           ],
           "flippability": "Rarely Flippable",
@@ -42564,8 +42559,8 @@
     },
     "uniques": {
       "source_url": "https://supremevalues.com/mm2/uniques",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 105,
       "items": [
         {
@@ -44288,8 +44283,8 @@
     },
     "evos": {
       "source_url": "https://supremevalues.com/mm2/evos",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 16,
       "items": [
         {
@@ -44408,8 +44403,8 @@
     },
     "ancients": {
       "source_url": "https://supremevalues.com/mm2/ancients",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 17,
       "items": [
         {
@@ -45413,12 +45408,12 @@
           "id": "ancients:Travelers_Axe",
           "name": "Traveler's Axe",
           "origin": "Halloween 2023 (Tier 30)",
-          "value": 6750,
+          "value": 6650,
           "demand": 5,
           "rarity": 5,
           "stability": "Stable",
-          "last_change": "+50",
-          "pct_change": "+0.7%",
+          "last_change": "-100",
+          "pct_change": "-1.5%",
           "aliases": "Trav Axe, TVA",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 0,
@@ -47107,19 +47102,6 @@
           ]
         },
         {
-          "id": "ancients:Peppermint_Hammer",
-          "name": "Peppermint Hammer",
-          "origin": "Crafting Lollipop and Gingerspray in the Christmas 2026 Workshop",
-          "value": 1300,
-          "ranged_value": "1,300 - 1,350",
-          "demand": 6,
-          "rarity": 5,
-          "stability": "Doing Well",
-          "last_change": "+0",
-          "pct_change": "+0.0%",
-          "value_corrected": true
-        },
-        {
           "id": "ancients:Vampires_Axe",
           "name": "Vampire's Axe",
           "origin": "Halloween 2024 (Tier 20)",
@@ -47647,16 +47629,28 @@
           ]
         },
         {
+          "id": "ancients:Peppermint_Hammer",
+          "name": "Peppermint Hammer",
+          "origin": "Crafting Lollipop and Gingerspray in the Christmas 2026 Workshop",
+          "value": 900,
+          "ranged_value": "800 - 1,000",
+          "demand": 5,
+          "rarity": 4,
+          "stability": "Fluctuating",
+          "last_change": "+0",
+          "pct_change": "+0.0%",
+          "value_corrected": true
+        },
+        {
           "id": "ancients:Emberbow",
           "name": "Emberbow",
           "origin": "Halloween 2026 (Tier 30)",
-          "value": 575,
-          "ranged_value": "575 - 600",
+          "value": 600,
           "demand": 5,
           "rarity": 3,
-          "stability": "Doing Well",
+          "stability": "Stable",
           "last_change": "+25",
-          "pct_change": "+4.5%",
+          "pct_change": "+4.3%",
           "aliases": "EBow",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 10,
@@ -47740,13 +47734,12 @@
           "id": "ancients:Emberscythe",
           "name": "Emberscythe",
           "origin": "Crafting Embersickle and Emberbow in the Halloween 2026 Cauldron",
-          "value": 575,
-          "ranged_value": "575 - 600",
+          "value": 600,
           "demand": 5,
           "rarity": 3,
-          "stability": "Doing Well",
+          "stability": "Stable",
           "last_change": "+25",
-          "pct_change": "+4.5%",
+          "pct_change": "+4.3%",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 10,
           "value_history": [
@@ -52775,8 +52768,8 @@
     },
     "vintages": {
       "source_url": "https://supremevalues.com/mm2/vintages",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 10,
       "items": [
         {
@@ -53813,8 +53806,8 @@
     },
     "chromas": {
       "source_url": "https://supremevalues.com/mm2/chromas",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 59,
       "items": [
         {
@@ -55879,12 +55872,12 @@
           "name": "Chroma Bauble",
           "origin": "Christmas 2024 (Gifting)",
           "class": "Godly",
-          "value": 30000,
+          "value": 31000,
           "demand": 7,
           "rarity": 6,
           "stability": "Stable",
-          "last_change": "-1,000",
-          "pct_change": "-3.2%",
+          "last_change": "+1,000",
+          "pct_change": "+3.3%",
           "aliases": "CBauble, CBaub",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 10,
@@ -58730,44 +58723,16 @@
           ]
         },
         {
-          "id": "chromas:CGingerspray",
-          "name": "Chroma Gingerspray",
-          "origin": "Christmas 2026 (Tier 30)",
-          "class": "Godly",
-          "value": 7500,
-          "ranged_value": "7,500 - 8,500",
-          "demand": 7,
-          "rarity": 7,
-          "stability": "Overpaid For",
-          "last_change": "+0",
-          "pct_change": "+0.0%",
-          "value_corrected": true
-        },
-        {
-          "id": "chromas:CHammer",
-          "name": "C. Peppermint Hammer",
-          "origin": "Crafting Lollipop and Gingerspray in the Christmas 2026 Workshop",
-          "class": "Ancient",
-          "value": 6750,
-          "ranged_value": "6,750 - 7,250",
-          "demand": 7,
-          "rarity": 7,
-          "stability": "Doing Well",
-          "last_change": "+0",
-          "pct_change": "+0.0%",
-          "value_corrected": true
-        },
-        {
           "id": "chromas:CEmberscythe",
           "name": "Chroma Emberscythe",
           "origin": "Crafting Embersickle and Emberbow in the Halloween 2026 Cauldron",
           "class": "Ancient",
-          "value": 6750,
+          "value": 7000,
           "demand": 6,
           "rarity": 5,
           "stability": "Stable",
           "last_change": "+250",
-          "pct_change": "+3.8%",
+          "pct_change": "+3.7%",
           "aliases": "CEmberscythe, CEscythe",
           "flippability": "Rarely Flippable",
           "chance_of_rising": 15,
@@ -59335,6 +59300,34 @@
           ]
         },
         {
+          "id": "chromas:CHammer",
+          "name": "C. Peppermint Hammer",
+          "origin": "Crafting Lollipop and Gingerspray in the Christmas 2026 Workshop",
+          "class": "Ancient",
+          "value": 5750,
+          "ranged_value": "5,750 - 6,250",
+          "demand": 6,
+          "rarity": 6,
+          "stability": "Doing Well",
+          "last_change": "+0",
+          "pct_change": "+0.0%",
+          "value_corrected": true
+        },
+        {
+          "id": "chromas:CGingerspray",
+          "name": "Chroma Gingerspray",
+          "origin": "Christmas 2026 (Tier 30)",
+          "class": "Godly",
+          "value": 5500,
+          "ranged_value": "5,500 - 6,000",
+          "demand": 6,
+          "rarity": 6,
+          "stability": "Doing Well",
+          "last_change": "+0",
+          "pct_change": "+0.0%",
+          "value_corrected": true
+        },
+        {
           "id": "chromas:CBZ",
           "name": "Chroma Blizzard",
           "origin": "Christmas 2025 (Item Pack)",
@@ -59576,12 +59569,12 @@
           "name": "Chroma Emberbow",
           "origin": "Halloween 2026 (Tier 30)",
           "class": "Ancient",
-          "value": 5000,
+          "value": 5250,
           "demand": 6,
           "rarity": 5,
           "stability": "Stable",
           "last_change": "+250",
-          "pct_change": "+5.3%",
+          "pct_change": "+5.0%",
           "aliases": "CEmberbow, CEbow",
           "flippability": "Flippable",
           "chance_of_rising": 10,
@@ -60049,13 +60042,13 @@
           "name": "Chroma Cookiegun",
           "origin": "Christmas 2026 (Gifting 100 Gifts)",
           "class": "Godly",
-          "value": 3250,
-          "ranged_value": "3,250 - 3,500",
+          "value": 3000,
+          "ranged_value": "3,000 - 3,250",
           "demand": 6,
           "rarity": 5,
           "stability": "Doing Well",
           "last_change": "-500",
-          "pct_change": "-13.3%",
+          "pct_change": "-14.3%",
           "value_corrected": true
         },
         {
@@ -60328,20 +60321,6 @@
               "value": 2350
             }
           ]
-        },
-        {
-          "id": "chromas:CLollipop",
-          "name": "Chroma Lollipop",
-          "origin": "Christmas 2026 (Unboxing)",
-          "class": "Godly",
-          "value": 2250,
-          "ranged_value": "2,250 - 2,500",
-          "demand": 6,
-          "rarity": 5,
-          "stability": "Doing Well",
-          "last_change": "+0",
-          "pct_change": "+0.0%",
-          "value_corrected": true
         },
         {
           "id": "chromas:CWG",
@@ -60834,6 +60813,20 @@
               "value": 2300
             }
           ]
+        },
+        {
+          "id": "chromas:CLollipop",
+          "name": "Chroma Lollipop",
+          "origin": "Christmas 2026 (Unboxing)",
+          "class": "Godly",
+          "value": 2000,
+          "ranged_value": "2,000 - 2,250",
+          "demand": 6,
+          "rarity": 5,
+          "stability": "Doing Well",
+          "last_change": "+0",
+          "pct_change": "+0.0%",
+          "value_corrected": true
         },
         {
           "id": "chromas:COR",
@@ -61595,34 +61588,6 @@
           ]
         },
         {
-          "id": "chromas:CFrosting",
-          "name": "Chroma Frosting",
-          "origin": "Christmas 2026 (Item Pack)",
-          "class": "Godly",
-          "value": 1400,
-          "ranged_value": "1,400 - 1,500",
-          "demand": 5,
-          "rarity": 5,
-          "stability": "Doing Well",
-          "last_change": "+0",
-          "pct_change": "+0.0%",
-          "value_corrected": true
-        },
-        {
-          "id": "chromas:CIcing",
-          "name": "Chroma Icing",
-          "origin": "Christmas 2026 (Item Pack)",
-          "class": "Godly",
-          "value": 1400,
-          "ranged_value": "1,400 - 1,500",
-          "demand": 5,
-          "rarity": 5,
-          "stability": "Doing Well",
-          "last_change": "+0",
-          "pct_change": "+0.0%",
-          "value_corrected": true
-        },
-        {
           "id": "chromas:CIcecream",
           "name": "Chroma Icecream",
           "origin": "Summer 2026 (Unboxed)",
@@ -62085,6 +62050,34 @@
               "value": 1200
             }
           ]
+        },
+        {
+          "id": "chromas:CFrosting",
+          "name": "Chroma Frosting",
+          "origin": "Christmas 2026 (Item Pack)",
+          "class": "Godly",
+          "value": 1100,
+          "ranged_value": "1,100 - 1,200",
+          "demand": 5,
+          "rarity": 5,
+          "stability": "Doing Well",
+          "last_change": "+0",
+          "pct_change": "+0.0%",
+          "value_corrected": true
+        },
+        {
+          "id": "chromas:CIcing",
+          "name": "Chroma Icing",
+          "origin": "Christmas 2026 (Item Pack)",
+          "class": "Godly",
+          "value": 1100,
+          "ranged_value": "1,100 - 1,200",
+          "demand": 5,
+          "rarity": 5,
+          "stability": "Doing Well",
+          "last_change": "+0",
+          "pct_change": "+0.0%",
+          "value_corrected": true
         },
         {
           "id": "chromas:CSands",
@@ -72921,8 +72914,8 @@
     },
     "godlies": {
       "source_url": "https://supremevalues.com/mm2/godlies",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 135,
       "items": [
         {
@@ -73830,10 +73823,11 @@
           "id": "godlies:Evergun",
           "name": "Evergun",
           "origin": "Christmas 2023 (Gifting 100 Gifts)",
-          "value": 3650,
+          "value": 3600,
+          "ranged_value": "3,550 - 3,600",
           "demand": 5,
           "rarity": 4,
-          "stability": "Stable",
+          "stability": "Receding",
           "last_change": "-50",
           "pct_change": "-1.4%",
           "aliases": "EGun",
@@ -74616,10 +74610,11 @@
           "id": "godlies:Evergreen",
           "name": "Evergreen",
           "origin": "Christmas 2023 (Unboxed)",
-          "value": 3050,
+          "value": 3000,
+          "ranged_value": "2,950 - 3,000",
           "demand": 5,
           "rarity": 4,
-          "stability": "Stable",
+          "stability": "Receding",
           "last_change": "-50",
           "pct_change": "-1.6%",
           "aliases": "EGreen",
@@ -78583,19 +78578,6 @@
           ]
         },
         {
-          "id": "godlies:Gingerspray",
-          "name": "Gingerspray",
-          "origin": "Christmas 2026 (Tier 30)",
-          "value": 1450,
-          "ranged_value": "1,450 - 1,550",
-          "demand": 6,
-          "rarity": 5,
-          "stability": "Doing Well",
-          "last_change": "+0",
-          "pct_change": "+0.0%",
-          "value_corrected": true
-        },
-        {
           "id": "godlies:Darkshot",
           "name": "Darkshot",
           "origin": "Halloween 2023 (Item Pack)",
@@ -82514,6 +82496,19 @@
               "value": 1150
             }
           ]
+        },
+        {
+          "id": "godlies:Gingerspray",
+          "name": "Gingerspray",
+          "origin": "Christmas 2026 (Tier 30)",
+          "value": 900,
+          "ranged_value": "800 - 1,000",
+          "demand": 5,
+          "rarity": 4,
+          "stability": "Fluctuating",
+          "last_change": "+0",
+          "pct_change": "+0.0%",
+          "value_corrected": true
         },
         {
           "id": "godlies:Snowcannon",
@@ -87395,19 +87390,6 @@
           "value_history": []
         },
         {
-          "id": "godlies:Cookiegun",
-          "name": "Cookiegun",
-          "origin": "Christmas 2026 (Gifting 100 Gifts)",
-          "value": 350,
-          "ranged_value": "335 - 365",
-          "demand": 3,
-          "rarity": 3,
-          "stability": "Fluctuating",
-          "last_change": "+0",
-          "pct_change": "+0.0%",
-          "value_corrected": true
-        },
-        {
           "id": "godlies:Heart_Wand",
           "name": "Heart Wand",
           "origin": "Valentine's 2026 (Unboxed)",
@@ -87612,16 +87594,16 @@
           ]
         },
         {
-          "id": "godlies:Lollipop",
-          "name": "Lollipop",
-          "origin": "Christmas 2026 (Unboxed)",
-          "value": 250,
-          "ranged_value": "225 - 275",
+          "id": "godlies:Cookiegun",
+          "name": "Cookiegun",
+          "origin": "Christmas 2026 (Gifting 100 Gifts)",
+          "value": 315,
+          "ranged_value": "300 - 325",
           "demand": 3,
           "rarity": 3,
           "stability": "Fluctuating",
-          "last_change": "-25",
-          "pct_change": "-9.1%"
+          "last_change": "-10",
+          "pct_change": "-3.1%"
         },
         {
           "id": "godlies:Blizzard",
@@ -88058,6 +88040,18 @@
               "value": 250
             }
           ]
+        },
+        {
+          "id": "godlies:Lollipop",
+          "name": "Lollipop",
+          "origin": "Christmas 2026 (Unboxed)",
+          "value": 240,
+          "ranged_value": "230 - 250",
+          "demand": 3,
+          "rarity": 3,
+          "stability": "Fluctuating",
+          "last_change": "-10",
+          "pct_change": "-4.0%"
         },
         {
           "id": "godlies:Flowerwood_Gun",
@@ -109750,8 +109744,8 @@
     },
     "legendaries": {
       "source_url": "https://supremevalues.com/mm2/legendaries",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 82,
       "items": [
         {
@@ -113254,6 +113248,16 @@
           ]
         },
         {
+          "id": "legendaries:Gifts_Gun",
+          "name": "Gifts (Gun)",
+          "origin": "Christmas 2026 (Tier 29)",
+          "value": 5,
+          "demand": 2,
+          "rarity": 3,
+          "stability": "Stable",
+          "last_change": "+0"
+        },
+        {
           "id": "legendaries:Icedriller",
           "name": "Icedriller",
           "origin": "Christmas 2020 (Tier 19)",
@@ -115728,24 +115732,6 @@
           ]
         },
         {
-          "id": "legendaries:Gifts_Gun",
-          "name": "Gifts (Gun)",
-          "origin": "Christmas 2026 (Tier 29)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "legendaries:Gifts_Knife",
-          "name": "Gifts (Knife)",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
           "id": "legendaries:Arctic_Knife",
           "name": "Arctic (Knife)",
           "origin": "Christmas 2022 (Unboxed)",
@@ -115951,6 +115937,15 @@
               "display_value": "x4 T1 Legendaries"
             }
           ]
+        },
+        {
+          "id": "legendaries:Gifts_Knife",
+          "name": "Gifts (Knife)",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.6,
+          "demand": 2,
+          "rarity": 2,
+          "stability": "Stable"
         },
         {
           "id": "legendaries:Nightstar",
@@ -117540,8 +117535,8 @@
     },
     "rares": {
       "source_url": "https://supremevalues.com/mm2/rares",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 136,
       "items": [
         {
@@ -123782,42 +123777,6 @@
           ]
         },
         {
-          "id": "rares:Candy_Gun",
-          "name": "Candy (Gun)",
-          "origin": "Christmas 2026 (Tier 26)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "rares:Candy_Knife",
-          "name": "Candy (Knife)",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "rares:Frost_Rune_Gun",
-          "name": "Frost Rune (Gun)",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "rares:Frost_Rune_Knife",
-          "name": "Frost Rune (Knife)",
-          "origin": "Christmas 2026 (Tier 20)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
           "id": "rares:Gingerbread_Gun",
           "name": "Gingerbread (Gun)",
           "origin": "Christmas 2022 (Tier 15)",
@@ -125079,6 +125038,15 @@
           ]
         },
         {
+          "id": "rares:Candy_Gun",
+          "name": "Candy (Gun)",
+          "origin": "Christmas 2026 (Tier 26)",
+          "value": 0.45,
+          "demand": 2,
+          "rarity": 2,
+          "stability": "Stable"
+        },
+        {
           "id": "rares:Cane_Gun_2018",
           "name": "Cane (Gun)",
           "origin": "Christmas 2018 (Unboxed)",
@@ -125144,6 +125112,15 @@
               "display_value": "x3 T1 Legendaries"
             }
           ]
+        },
+        {
+          "id": "rares:Frost_Rune_Knife",
+          "name": "Frost Rune (Knife)",
+          "origin": "Christmas 2026 (Tier 20)",
+          "value": 0.45,
+          "demand": 2,
+          "rarity": 2,
+          "stability": "Stable"
         },
         {
           "id": "rares:Magma_Knife",
@@ -125917,6 +125894,15 @@
           ]
         },
         {
+          "id": "rares:Candy_Knife",
+          "name": "Candy (Knife)",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.09,
+          "demand": 2,
+          "rarity": 2,
+          "stability": "Stable"
+        },
+        {
           "id": "rares:Curse",
           "name": "Curse",
           "origin": "Halloween 2022 (Unboxed)",
@@ -125931,6 +125917,15 @@
               "display_value": "x3 T1 Rares"
             }
           ]
+        },
+        {
+          "id": "rares:Frost_Rune_Gun",
+          "name": "Frost Rune (Gun)",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.09,
+          "demand": 2,
+          "rarity": 2,
+          "stability": "Stable"
         },
         {
           "id": "rares:Frostflame_Gun",
@@ -127126,8 +127121,8 @@
     },
     "uncommons": {
       "source_url": "https://supremevalues.com/mm2/uncommons",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 191,
       "items": [
         {
@@ -129682,60 +129677,6 @@
               "value": 5
             }
           ]
-        },
-        {
-          "id": "uncommons:Cookies_Gun",
-          "name": "Cookies (Gun)",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "uncommons:Cookies_Knife",
-          "name": "Cookies (Knife)",
-          "origin": "Christmas 2026 (Tier 14)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "uncommons:Presents",
-          "name": "Presents",
-          "origin": "Christmas 2026 (Tier 16)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "uncommons:Sweater_2026",
-          "name": "Sweater",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "uncommons:Wrapping_Gun",
-          "name": "Wrapping (Gun)",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "uncommons:Wrapping_Knife",
-          "name": "Wrapping (Knife)",
-          "origin": "Christmas 2026 (Tier 18)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
         },
         {
           "id": "uncommons:Gingerbread_Gun_2020",
@@ -134587,6 +134528,15 @@
           ]
         },
         {
+          "id": "uncommons:Cookies_Knife",
+          "name": "Cookies (Knife)",
+          "origin": "Christmas 2026 (Tier 14)",
+          "value": 0.03,
+          "demand": 1,
+          "rarity": 2,
+          "stability": "Stable"
+        },
+        {
           "id": "uncommons:Holly_Knife",
           "name": "Holly (Knife)",
           "origin": "Christmas 2018 (Unboxed)",
@@ -134630,6 +134580,24 @@
               "display_value": "x1 T1 Rare"
             }
           ]
+        },
+        {
+          "id": "uncommons:Presents",
+          "name": "Presents",
+          "origin": "Christmas 2026 (Tier 16)",
+          "value": 0.03,
+          "demand": 1,
+          "rarity": 2,
+          "stability": "Stable"
+        },
+        {
+          "id": "uncommons:Wrapping_Knife",
+          "name": "Wrapping (Knife)",
+          "origin": "Christmas 2026 (Tier 18)",
+          "value": 0.03,
+          "demand": 1,
+          "rarity": 2,
+          "stability": "Stable"
         },
         {
           "id": "uncommons:Stockings_Knife",
@@ -135903,6 +135871,15 @@
           ]
         },
         {
+          "id": "uncommons:Cookies_Gun",
+          "name": "Cookies (Gun)",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.015,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
+        },
+        {
           "id": "uncommons:Drool_Knife",
           "name": "Drool (Knife)",
           "origin": "Halloween 2026 (Unboxed)",
@@ -136392,6 +136369,15 @@
           ]
         },
         {
+          "id": "uncommons:Sweater_2026",
+          "name": "Sweater",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.015,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
+        },
+        {
           "id": "uncommons:Treats_Knife",
           "name": "Treats (Knife)",
           "origin": "Halloween 2025 (Unboxed)",
@@ -136520,6 +136506,15 @@
               "display_value": "x2 T1 Uncommons"
             }
           ]
+        },
+        {
+          "id": "uncommons:Wrapping_Gun",
+          "name": "Wrapping (Gun)",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.015,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
         },
         {
           "id": "uncommons:Wreaths",
@@ -136883,8 +136878,8 @@
     },
     "commons": {
       "source_url": "https://supremevalues.com/mm2/commons",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 299,
       "items": [
         {
@@ -143364,78 +143359,6 @@
               "value": 1
             }
           ]
-        },
-        {
-          "id": "commons:Candy_Swirl",
-          "name": "Candy Swirl",
-          "origin": "Christmas 2026 (Tier 2)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "commons:Mints",
-          "name": "Mints",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "commons:Plushies",
-          "name": "Plushies",
-          "origin": "Christmas 2026 (Tier 8)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "commons:Presents_2026",
-          "name": "Present",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "commons:Snow_Whisp_Gun",
-          "name": "Snow Whisp (Gun)",
-          "origin": "Christmas 2026 (Tier 10)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "commons:Snow_Whisp_Knife",
-          "name": "Snow Whisp (Knife)",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "commons:Wreath_Gun",
-          "name": "Wreath (Gun)",
-          "origin": "Christmas 2026 (Tier 4)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
-        },
-        {
-          "id": "commons:Wreath_Knife",
-          "name": "Wreath (Knife)",
-          "origin": "Christmas 2026 (Unboxing)",
-          "value": 0,
-          "demand": 0,
-          "rarity": 0,
-          "stability": "Coming Soon!"
         },
         {
           "id": "commons:Apocalypse_Knife",
@@ -150506,6 +150429,15 @@
           ]
         },
         {
+          "id": "commons:Candy_Swirl",
+          "name": "Candy Swirl",
+          "origin": "Christmas 2026 (Tier 2)",
+          "value": 0.003,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
+        },
+        {
           "id": "commons:Carrots",
           "name": "Carrots",
           "origin": "Easter 2025 (Tier 1)",
@@ -150684,6 +150616,24 @@
           ]
         },
         {
+          "id": "commons:Plushies",
+          "name": "Plushies",
+          "origin": "Christmas 2026 (Tier 8)",
+          "value": 0.003,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
+        },
+        {
+          "id": "commons:Snow_Whisp_Gun",
+          "name": "Snow Whisp (Gun)",
+          "origin": "Christmas 2026 (Tier 10)",
+          "value": 0.003,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
+        },
+        {
           "id": "commons:UFOs_Knife",
           "name": "UFOs (Knife)",
           "origin": "Halloween 2025 (Tier 2)",
@@ -150758,6 +150708,15 @@
               "display_value": "x3 T1 Commons"
             }
           ]
+        },
+        {
+          "id": "commons:Wreath_Gun",
+          "name": "Wreath (Gun)",
+          "origin": "Christmas 2026 (Tier 4)",
+          "value": 0.003,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
         },
         {
           "id": "commons:Candy_Corn_Gun",
@@ -151398,6 +151357,15 @@
           ]
         },
         {
+          "id": "commons:Mints",
+          "name": "Mints",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.002,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
+        },
+        {
           "id": "commons:Peppermint_Gun",
           "name": "Peppermint (Gun)",
           "origin": "Christmas 2025 (Tier 10)",
@@ -151459,6 +151427,15 @@
               "display_value": "x2 T1 Commons"
             }
           ]
+        },
+        {
+          "id": "commons:Presents_2026",
+          "name": "Present",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.002,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
         },
         {
           "id": "commons:Reindeer",
@@ -151615,6 +151592,15 @@
               "display_value": "x2 T1 Commons"
             }
           ]
+        },
+        {
+          "id": "commons:Snow_Whisp_Knife",
+          "name": "Snow Whisp (Knife)",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.002,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
         },
         {
           "id": "commons:Snowball_Gun",
@@ -152239,6 +152225,15 @@
           ]
         },
         {
+          "id": "commons:Wreath_Knife",
+          "name": "Wreath (Knife)",
+          "origin": "Christmas 2026 (Unboxing)",
+          "value": 0.002,
+          "demand": 1,
+          "rarity": 1,
+          "stability": "Stable"
+        },
+        {
           "id": "commons:Xbox",
           "name": "Xbox",
           "origin": "Joining MM2 on Xbox",
@@ -152708,8 +152703,8 @@
     },
     "pets": {
       "source_url": "https://supremevalues.com/mm2/pets",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 77,
       "items": [
         {
@@ -160904,8 +160899,8 @@
     },
     "misc": {
       "source_url": "https://supremevalues.com/mm2/misc",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 13,
       "items": [
         {
@@ -161868,8 +161863,8 @@
     },
     "untradables": {
       "source_url": "https://supremevalues.com/mm2/untradables",
-      "last_updated": "December 24th, 2026 at 10:08 PM",
-      "last_updated_at": "2026-12-24T16:08:36-05:00",
+      "last_updated": "December 27th, 2026 at 10:25 AM",
+      "last_updated_at": "2026-12-27T04:25:44-05:00",
       "item_count": 241,
       "items": [
         {
